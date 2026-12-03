@@ -58,7 +58,7 @@ const EXTRA_TRAININGS = [
   {
     tag: 'Certification',
     title: 'YouthJob',
-    place: 'Entrepreneuriat • Soft skills • Recherche d\'emploi',
+    place: 'Entrepreneuriat, soft skills, recherche d\'emploi',
     description:
       "Certification axée sur des compétences professionnelles complémentaires : entrepreneuriat, communication, savoir-être professionnel, préparation à l'emploi et techniques de recherche d'opportunités.",
   },
@@ -351,7 +351,7 @@ export default function About() {
         <h2>En dehors du code</h2>
         <p className="univers-lead">Derrière le code, il y a Aïcha.</p>
         <Link to="/univers" className="univers-btn">
-          Découvrir mon univers →
+          Découvrir mon univers
         </Link>
       </Reveal>
     </main>

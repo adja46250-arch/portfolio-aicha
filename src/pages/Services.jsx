@@ -25,7 +25,7 @@ const SERVICES = [
     tag: 'Visuels & supports',
     short: "Des visuels qui se comprennent d'un coup d'œil.",
     description:
-      'Affiches, flyers, visuels pour les réseaux sociaux, supports imprimés : de quoi annoncer, vendre ou simplement faire bonne impression.',
+      'Affiches, flyers, visuels pour les réseaux sociaux, supports imprimés : de quoi annoncer, vendre ou faire bonne impression.',
     points: ['Affiches et flyers', 'Visuels pour les réseaux sociaux', 'Cartes de visite et supports imprimés', 'Montage vidéo court'],
     tools: ['Photoshop', 'Illustrator', 'Canva', 'CapCut'],
     to: '/projets',
@@ -38,7 +38,7 @@ const SERVICES = [
     short: 'Un logo, des couleurs et un style qui te ressemblent.',
     description:
       'Logo, palette de couleurs, typographies et déclinaisons : une image cohérente sur le web comme sur papier, de la carte de visite aux affiches.',
-    points: ['Création de logo', 'Palette de couleurs et typographies', 'Charte graphique simple', "Déclinaisons web et impression"],
+    points: ['Création de logo', 'Palette de couleurs et typographies', 'Charte graphique de base', "Déclinaisons web et impression"],
     tools: ['Illustrator', 'Photoshop', 'Canva'],
     to: '/projets',
     cta: "Voir l'identité Aid Muslima",
@@ -225,7 +225,7 @@ export default function Services() {
           <p>
             Du site web à l'identité visuelle, je t'aide à présenter ton activité de façon claire,
             soignée et fidèle à ton image. Chaque projet est pensé sur mesure, avec une relation
-            simple et honnête.
+            directe et honnête.
           </p>
         </section>
       </div>
@@ -260,7 +260,7 @@ export default function Services() {
                       <span className="sv-row-num">{String(i + 1).padStart(2, '0')}</span>
                       <span className="sv-row-title">{sv.title}</span>
                       <span className="sv-row-tag">{sv.tag}</span>
-                      <span className="sv-row-arrow" aria-hidden="true">↗</span>
+                      <span className="sv-row-arrow" aria-hidden="true" />
                     </button>
                     <div className="sv-panel">
                       <div className="sv-panel-clip">
@@ -280,11 +280,11 @@ export default function Services() {
                             </div>
                             {sv.to ? (
                               <Link to={sv.to} className="sv-link" tabIndex={isOpen ? 0 : -1}>
-                                {sv.cta} <i aria-hidden="true">↗</i>
+                                {sv.cta}
                               </Link>
                             ) : (
                               <button type="button" className="sv-link" onClick={goContact} tabIndex={isOpen ? 0 : -1}>
-                                {sv.cta} <i aria-hidden="true">↗</i>
+                                {sv.cta}
                               </button>
                             )}
                           </div>

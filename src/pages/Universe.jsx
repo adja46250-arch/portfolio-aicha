@@ -146,7 +146,7 @@ export default function Universe() {
           </div>
         </div>
 
-        <p className="sketch-caption">Croquis • essais • idées</p>
+        <p className="sketch-caption">Croquis, essais, idées</p>
 
         <div className="sketch-more">
           <p>Ce n'est qu'un aperçu : le reste de mon carnet est juste là, si tu as envie de feuilleter.</p>

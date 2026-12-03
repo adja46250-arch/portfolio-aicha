@@ -119,7 +119,7 @@ export default function CrochetCorner() {
       <div className="wrap cr-head">
         <p className="eyebrow">Hobby n°5</p>
         <h2 className="anton">Crochet</h2>
-        <p className="cr-tags">Fil • patience • création</p>
+        <p className="cr-tags">Fil, patience, création</p>
       </div>
 
       <div className="wrap cr-layout">

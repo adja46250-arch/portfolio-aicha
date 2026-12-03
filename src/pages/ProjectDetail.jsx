@@ -41,7 +41,7 @@ export default function ProjectDetail() {
           <h1 className="anton">{loading ? 'Chargement…' : 'Projet introuvable'}</h1>
           {!loading && <p>Ce projet n'existe pas ou n'est plus en ligne.</p>}
           <Link to="/projets" className="project-link detail-back-link">
-            ← Tous les projets
+            Tous les projets
           </Link>
         </section>
       </main>
@@ -65,7 +65,7 @@ export default function ProjectDetail() {
     <main>
       <section className="page-hero wrap detail-hero">
         <Link to="/projets" className="eyebrow detail-back">
-          ← Tous les projets
+          Tous les projets
         </Link>
 
         <span className={`status ${project.status}`}>
@@ -88,12 +88,12 @@ export default function ProjectDetail() {
           <div className="detail-actions">
             {project.link && (
               <a href={project.link} className="btn btn-solid" target="_blank" rel="noreferrer">
-                Voir le site en ligne →
+                Voir le site en ligne
               </a>
             )}
             {project.github && (
               <a href={project.github} className="btn btn-line" target="_blank" rel="noreferrer">
-                Code sur GitHub →
+                Code sur GitHub
               </a>
             )}
           </div>

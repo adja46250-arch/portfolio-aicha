@@ -16,10 +16,12 @@ export default function Footer() {
     <footer className="site ft">
       <div className="ft-grid wrap">
         <div className="ft-brand">
-          {/* Quand ton logo sera prêt, remplace ce bloc par <img src="/logo.png" alt="Adja Aïcha Diarra" /> */}
           <Link to="/" className="ft-logo" aria-label="Accueil">
-            <small>Diarra</small>
-            <span>Adja Aïcha</span>
+            <img className="ft-logo-img" src="/penombre-logo.png" alt="" />
+            <div className="ft-logo-name">
+              <small>Diarra</small>
+              <span>Adja Aïcha</span>
+            </div>
           </Link>
           <p>
             Développeuse full-stack et infographe. Je crée des sites, des applications et des

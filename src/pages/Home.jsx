@@ -434,7 +434,7 @@ export default function Home() {
         </div>
         <ApClouds targetRef={devRef} variant="dev-clouds" offset={['start end', 'start 15%']} />
       <section className="teaser wrap dev-sec">
-        <Reveal>
+        <div>
           <div className="dev-head">
             <div>
               <span className="dev-eyebrow">Projets développement</span>
@@ -448,10 +448,10 @@ export default function Home() {
               </p>
             </div>
             <Link to="/projets" className="dev-all">
-              Voir tous les projets <span aria-hidden="true">→</span>
+              Voir tous les projets
             </Link>
           </div>
-        </Reveal>
+        </div>
         <div className="mock-grid">
           {devFeatured.map((p, i) => {
             const CardLink = p.link ? 'a' : 'div'
@@ -498,12 +498,12 @@ export default function Home() {
       </div>
 
       <div className="design-band">
-        <div className="design-motifs" aria-hidden="true">
+        <div className="design-motifs is-formes" aria-hidden="true">
           <i className="dm-r" />
           <i className="dm-l" />
         </div>
       <section className="teaser wrap design-sec">
-        <Reveal>
+        <div>
           <div className="dev-head">
             <div>
               <span className="dev-eyebrow">Projets infographie</span>
@@ -516,16 +516,16 @@ export default function Home() {
               </p>
             </div>
             <Link to="/projets" className="dev-all">
-              Voir toute la galerie <span aria-hidden="true">→</span>
+              Voir toute la galerie
             </Link>
           </div>
-        </Reveal>
+        </div>
         <PosterCoverflow items={designFeatured} />
       </section>
       </div>
 
       <div className="dev-band stats-band" ref={statsRef}>
-        <div className="dev-motifs" aria-hidden="true">
+        <div className="dev-motifs is-ondes" aria-hidden="true">
           <i className="dm-r" />
           <i className="dm-l" />
         </div>

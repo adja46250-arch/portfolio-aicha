@@ -1104,3 +1104,92 @@ header.site.is-home.scrolled {
   .sv-way-dot { position: absolute; left: -33px; top: 22px; }
 }
 .sv-way-step > * { grid-column: 1; }
+
+/* ---------- Accueil : nettoyage (traits sous titres, pastille Témoignages, motifs variés) ---------- */
+.pj-title::after,
+.pj-design .pj-title::after,
+.pc-dark .pj-title::after { content: none !important; display: none; }
+
+.testi-badge,
+.stats-band .testi-badge {
+  display: block; padding: 0; border: 0; background: none; letter-spacing: 0; text-transform: none;
+  font-family: 'Caveat', cursive; font-weight: 600; font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 1;
+  color: #a32638; transform: rotate(-3deg);
+}
+.testi-badge i, .stats-band .testi-badge i { display: none; }
+
+/* Motifs propres à chaque section de l'accueil */
+.design-motifs.is-formes i {
+  background: url('/motif-formes.svg') 0 0 / 240px 240px repeat; opacity: 0.12;
+  animation: dmd-pulse 13s ease-in-out -3s infinite, fm-drift 160s linear infinite;
+}
+.design-motifs.is-formes .dm-l { animation: dmd-pulse 16s ease-in-out -9s infinite, fm-drift 190s linear infinite reverse; }
+.dev-motifs.is-ondes i {
+  background: url('/motif-ondes.svg') 0 0 / 160px 160px repeat; opacity: 0.1;
+  animation: dm-pulse 11s ease-in-out infinite, fm-drift 150s linear infinite;
+}
+.dev-motifs.is-ondes .dm-l { animation: dm-pulse 14s ease-in-out -6s infinite, fm-drift 180s linear infinite reverse; }
+@keyframes fm-drift { from { background-position: 0 0; } to { background-position: 0 -960px; } }
+@media (prefers-reduced-motion: reduce) { .design-motifs.is-formes i, .dev-motifs.is-ondes i { animation: none; opacity: 0.1; } }
+
+/* ---------- Transitions de couleurs adoucies (dégradés à pas progressifs, mélange perceptuel) ---------- */
+.dev-band { background: linear-gradient(to bottom, #1c0a0d calc(var(--dev-sky) * 0.000), #1f0b0e calc(var(--dev-sky) * 0.044), #270d11 calc(var(--dev-sky) * 0.088), #310f15 calc(var(--dev-sky) * 0.132), #391118 calc(var(--dev-sky) * 0.176), #3d1219 calc(var(--dev-sky) * 0.220), #44161d calc(var(--dev-sky) * 0.276), #571f27 calc(var(--dev-sky) * 0.332), #6e2b34 calc(var(--dev-sky) * 0.388), #82363f calc(var(--dev-sky) * 0.444), #8a3a44 calc(var(--dev-sky) * 0.500), #93444b calc(var(--dev-sky) * 0.560), #a95b5b calc(var(--dev-sky) * 0.620), #c4776f calc(var(--dev-sky) * 0.680), #da9080 calc(var(--dev-sky) * 0.740), #e49a87 calc(var(--dev-sky) * 0.800), #e7a390 calc(var(--dev-sky) * 0.860), #ecb7a7 calc(var(--dev-sky) * 0.920), #f2cfc1 calc(var(--dev-sky) * 0.980), #f6e3d8 calc(var(--dev-sky) * 1.040), #f7ece2 calc(var(--dev-sky) * 1.100), #f7ece2 100%); }
+.pj-top { background: linear-gradient(to bottom, #1c0a0d calc(var(--dev-sky) * 0.000), #1f0b0e calc(var(--dev-sky) * 0.044), #270d11 calc(var(--dev-sky) * 0.088), #310f15 calc(var(--dev-sky) * 0.132), #391118 calc(var(--dev-sky) * 0.176), #3d1219 calc(var(--dev-sky) * 0.220), #44161d calc(var(--dev-sky) * 0.276), #571f27 calc(var(--dev-sky) * 0.332), #6e2b34 calc(var(--dev-sky) * 0.388), #82363f calc(var(--dev-sky) * 0.444), #8a3a44 calc(var(--dev-sky) * 0.500), #93444b calc(var(--dev-sky) * 0.560), #a95b5b calc(var(--dev-sky) * 0.620), #c4776f calc(var(--dev-sky) * 0.680), #da9080 calc(var(--dev-sky) * 0.740), #e49a87 calc(var(--dev-sky) * 0.800), #e7a390 calc(var(--dev-sky) * 0.860), #ecb7a7 calc(var(--dev-sky) * 0.920), #f2cfc1 calc(var(--dev-sky) * 0.980), #f6e3d8 calc(var(--dev-sky) * 1.040), #f7ece2 calc(var(--dev-sky) * 1.100), #f7ece2 100%); }
+.dev-band::after, .pj-top::after { background: linear-gradient(to bottom, rgba(247,236,226,0.000) 0.0%, rgba(246,233,223,0.086) 3.0%, rgba(245,226,216,0.275) 6.0%, rgba(244,220,210,0.464) 9.0%, rgba(243,217,207,0.550) 12.0%, rgba(242,211,200,0.597) 15.5%, rgba(238,198,185,0.700) 19.0%, rgba(235,185,170,0.803) 22.5%, rgba(233,179,163,0.850) 26.0%, rgba(227,169,157,0.873) 30.0%, rgba(214,148,145,0.925) 34.0%, rgba(200,127,133,0.977) 38.0%, #c27580 42.0%, #b96c77 46.0%, #a65763 50.0%, #934350 54.0%, #8a3a48 58.0%, #803442 62.0%, #692934 66.0%, #541d28 70.0%, #4a1822 74.0%, #451720 77.5%, #3a141b 81.0%, #2f1117 84.5%, #2a1015 88.0%, #280f14 91.0%, #230d11 94.0%, #1e0b0e 97.0%, #1c0a0d 100.0%); }
+
+/* ---------- Défilement fluide (Lenis) ---------- */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* ---------- Bande de contact : motif propre (tresse), sans pastille ---------- */
+.cb-motifs.is-tresse i {
+  background: url('/motif-tresse.svg') 0 0 / 200px 200px repeat; opacity: 0.1;
+  animation: dmd-pulse 15s ease-in-out -4s infinite, tr-drift 150s linear infinite;
+}
+.cb-motifs.is-tresse .dm-l { animation: dmd-pulse 18s ease-in-out -10s infinite, tr-drift 180s linear infinite reverse; }
+@keyframes tr-drift { from { background-position: 0 0; } to { background-position: 0 -800px; } }
+@media (prefers-reduced-motion: reduce) { .cb-motifs.is-tresse i { animation: none; opacity: 0.08; } }
+
+/* ---------- Logo : header (gauche) et footer (à côté du nom) ---------- */
+.nav-left { display: flex; align-items: center; justify-self: start; }
+.nav-logo { display: inline-flex; align-items: center; }
+.nav-logo img { height: 36px; width: auto; display: block; transition: transform 0.3s ease, opacity 0.3s ease; }
+.nav-logo:hover img { transform: translateY(-2px); opacity: 0.85; }
+.ft-logo { flex-direction: row; align-items: center; gap: 16px; }
+.ft-logo-img { height: 60px; width: auto; display: block; }
+.ft-logo-name { display: flex; flex-direction: column; gap: 2px; }
+.ft-logo .ft-logo-name span { font-family: 'Anton', sans-serif; text-transform: uppercase; letter-spacing: 0.02em; font-size: 2.1rem; line-height: 1.05; color: #f7ece2; }
+
+/* ---------- Parcours : frise éditoriale (année en grand, lignes fines, sans pastilles ni puces) ---------- */
+.timeline-panel .timeline { border: 0; border-image: none; padding-left: 0; gap: 0; }
+.timeline-panel .timeline-item { display: block; padding: 40px 0; border-top: 1px solid rgba(42, 17, 20, 0.7); position: static; }
+.timeline-panel .timeline-item:first-child { padding-top: 0; border-top: 0; }
+.timeline-panel .timeline-item::before { content: none; display: none; }
+.timeline-panel .timeline-item > .timeline-period {
+  display: block; margin: 0 0 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  font-family: 'Anton', sans-serif; font-weight: 400; letter-spacing: 0.02em; font-size: clamp(2rem, 3.4vw, 3rem); line-height: 1.05; color: #7a1f2b;
+}
+.timeline-panel .timeline-item h3 { margin: 0 0 6px; }
+.timeline-panel .timeline-place { margin: 0 0 14px; padding: 0; font-size: 0.82rem; letter-spacing: 0.06em; }
+.timeline-panel .timeline-place::before, .timeline-panel .timeline-place::after { content: none; display: none; }
+.timeline-panel .timeline-note {
+  margin: 18px 0 0; padding: 0; border: 0; font-family: 'Caveat', cursive; font-style: normal; font-weight: 600;
+  font-size: clamp(1.4rem, 2vw, 1.8rem); line-height: 1.3; color: #a32638;
+}
+
+
+/* ---------- Page Projets : filtres en grands mots (sans boutons) ---------- */
+.filters { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px clamp(22px, 4vw, 54px); margin-top: 34px; }
+.filter-btn,
+.filter-btn:hover,
+.filter-btn.is-active {
+  padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer;
+  font-family: 'Anton', sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.1;
+  font-size: clamp(1.5rem, 3.2vw, 2.4rem);
+  color: transparent; -webkit-text-stroke: 1px rgba(242, 165, 142, 0.7);
+  transition: color 0.3s ease, -webkit-text-stroke-color 0.3s ease, transform 0.3s ease;
+}
+.filter-btn:hover { color: rgba(242, 165, 142, 0.35); transform: translateY(-2px); }
+.filter-btn.is-active { color: #f2a58e; -webkit-text-stroke-color: #f2a58e; }
+.filter-btn.is-active:hover { color: #f2a58e; transform: none; }

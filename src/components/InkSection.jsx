@@ -121,7 +121,7 @@ export default function InkSection() {
       <div className="ink-panel" ref={ref}>
         <div className="wrap ink-center">
           <p className="ink-line">L'encre comme autre terrain d'expression.</p>
-          <p className="ink-tags">Designs • motifs • pratique</p>
+          <p className="ink-tags">Designs, motifs, pratique</p>
         </div>
 
         <div className={`wrap ink-flash${inView ? ' is-in' : ''}`}>

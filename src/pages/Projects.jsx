@@ -44,7 +44,7 @@ export default function Projects() {
         <p>
           Des applications construites du frontend à la base de données, et des identités
           visuelles pensées pour être comprises d'un coup d'œil. Certains sont en ligne, d'autres
-          encore en chantier. Je préfère montrer où j'en suis vraiment.
+          encore en chantier. Je préfère montrer où j'en suis.
         </p>
 
         <div className="filters" role="tablist" aria-label="Filtrer les projets">
@@ -130,7 +130,7 @@ export default function Projects() {
                         </div>
                         <div className="project-links">
                           <Link to={`/projets/${p.id}`} className="project-link">
-                            Voir le détail →
+                            Voir le détail
                           </Link>
                           {p.link && (
                             <a
@@ -139,7 +139,7 @@ export default function Projects() {
                               target="_blank"
                               rel="noreferrer"
                             >
-                              Voir le site en ligne →
+                              Voir le site en ligne
                             </a>
                           )}
                         </div>

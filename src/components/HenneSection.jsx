@@ -148,7 +148,7 @@ export default function HenneSection() {
       <div className="ink-panel henne" ref={ref}>
         <div className="wrap ink-center">
           <p className="ink-line">Un art de femmes, d'une main à l'autre.</p>
-          <p className="ink-tags">Motifs • fêtes • tradition</p>
+          <p className="ink-tags">Motifs, fêtes, tradition</p>
         </div>
 
         <div className={`wrap ink-flash${inView ? ' is-in' : ''}${phase === 'fade' ? ' is-fade' : ''}`}>

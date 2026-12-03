@@ -17,13 +17,12 @@ export default function ContactBand() {
 
   return (
     <section className="cb">
-      <div className="cb-motifs" aria-hidden="true">
+      <div className="cb-motifs is-tresse" aria-hidden="true">
         <i className="dm-r" />
         <i className="dm-l" />
       </div>
 
       <Reveal className="cb-inner">
-        <span className="cb-eyebrow">Disponible pour de nouveaux projets</span>
         <h2 className="cb-title">
           Un site, une application, une affiche ? <em>Parlons-en.</em>
         </h2>

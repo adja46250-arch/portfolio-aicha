@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { CONTACT, WHATSAPP_TEXT } from '../data/contact'
 
@@ -21,7 +21,11 @@ export default function Header() {
   return (
     <header className={`site ${scrolled ? 'scrolled' : ''}${isHome ? ' is-home' : ''}`}>
       <nav className="site-nav wrap">
-        <div className="nav-left" aria-hidden="true" />
+        <div className="nav-left">
+          <Link to="/" className="nav-logo" aria-label="Accueil">
+            <img src="/penombre-logo.png" alt="" />
+          </Link>
+        </div>
         <div className="nav-links">
           <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
             Accueil
