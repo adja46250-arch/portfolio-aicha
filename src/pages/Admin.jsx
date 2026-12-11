@@ -637,10 +637,16 @@ export default function Admin() {
       architecture_note: isDev ? form.architecture_note : '',
       security: isDev ? form.security : '',
       roadmap: isDev ? form.roadmap : '',
-      image: isDev ? form.images[0] || '' : form.image,
-      images: isDev ? form.images : [],
+      // Avec une vidéo, les captures ne servent plus : le projet n'en garde aucune
+      image: isDev ? (safeUrl(form.video) ? '' : form.images[0] || '') : form.image,
+      images: isDev && !safeUrl(form.video) ? form.images : [],
       video: isDev ? safeUrl(form.video) : '',
     }
+
+    // La colonne « video » n'est envoyée que si elle sert (vidéo ajoutée ou retirée).
+    // Comme ça, les affiches s'enregistrent même si projects-video.sql n'a pas encore été lancé.
+    const hadVideo = form.id && projects.find((x) => x.id === form.id)?.video
+    if (!payload.video && !hadVideo) delete payload.video
 
     const query = form.id
       ? supabase.from('projects').update(payload).eq('id', form.id)
@@ -656,10 +662,22 @@ export default function Admin() {
       )
       return
     }
+    // Vidéo ajoutée : on efface aussi les fichiers des captures dans Supabase pour libérer de la place
+    let cleaned = ''
+    if (isDev && payload.video && form.images.length) {
+      const marker = `/object/public/${IMAGE_BUCKET}/`
+      const paths = form.images
+        .filter((u) => u.includes(marker))
+        .map((u) => decodeURIComponent(u.split(marker)[1].split('?')[0]))
+      if (paths.length) {
+        const { error: rmErr } = await supabase.storage.from(IMAGE_BUCKET).remove(paths)
+        cleaned = rmErr ? ' (captures retirées du projet, mais pas effacées du stockage)' : ', captures supprimées'
+      }
+    }
     setForm(EMPTY_FORM)
     setGalleryUrlInput('')
     loadProjects()
-    flash(form.id ? 'Projet mis à jour ✓' : 'Projet ajouté ✓')
+    flash((form.id ? 'Projet mis à jour' : 'Projet ajouté') + cleaned + ' ✓')
   }
 
   function flash(text) {
@@ -937,6 +955,12 @@ export default function Admin() {
 
                   <div className="field full">
                     <label>Captures d'écran du site</label>
+                    {safeUrl(form.video) && (
+                      <p className="admin-warn">
+                        Ce projet a une vidéo : à l'enregistrement, les captures ci-dessous seront supprimées
+                        (du projet et du stockage Supabase). La vidéo sert de présentation complète.
+                      </p>
+                    )}
                     <div className="admin-thumbs">
                       {form.images.map((src, i) => (
                         <div key={src + i} className="admin-thumb">
@@ -1105,7 +1129,14 @@ export default function Admin() {
                 return (
                   <article key={p.id} className="admin-project">
                     <div className="admin-project-thumb">
-                      {thumb ? <img src={thumb} alt="" /> : <span>Pas d'image</span>}
+                      {p.video ? (
+                        <video src={p.video} muted playsInline preload="metadata" />
+                      ) : thumb ? (
+                        <img src={thumb} alt="" />
+                      ) : (
+                        <span>Pas d'image</span>
+                      )}
+                      {p.video && <span className="admin-count">Vidéo</span>}
                       {p.images && p.images.length > 1 && (
                         <span className="admin-count">{p.images.length} images</span>
                       )}

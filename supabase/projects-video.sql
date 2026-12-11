@@ -42,3 +42,13 @@ using (
   bucket_id = 'project-videos'
   and auth.uid() = 'cecb2e8e-571b-4e2f-bc2e-30e2a5870f37'::uuid
 );
+
+-- 4. Quand un projet reçoit une vidéo, l'admin efface ses captures du bucket des images.
+--    Seul TON compte peut supprimer des images.
+drop policy if exists "images_admin_delete" on storage.objects;
+create policy "images_admin_delete"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'project-images'
+  and auth.uid() = 'cecb2e8e-571b-4e2f-bc2e-30e2a5870f37'::uuid
+);
