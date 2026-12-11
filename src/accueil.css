@@ -2610,3 +2610,4 @@ footer.site.ft2 { padding-left: 0 !important; padding-right: 0 !important; }
 .adm .admin-video video { width: min(100%, 560px); aspect-ratio: 16 / 10; border-radius: 14px; background: #0f0607; border: 1px solid rgba(247, 236, 226, 0.12); object-fit: cover; }
 .adm .admin-warn { margin: 4px 0 10px; padding: 12px 16px; border-radius: 12px; background: rgba(246, 221, 155, 0.1); border: 1px solid rgba(246, 221, 155, 0.35); color: #f6dd9b; font-size: 0.9rem; line-height: 1.55; }
 .adm .admin-project-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sv-browser-body video { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }

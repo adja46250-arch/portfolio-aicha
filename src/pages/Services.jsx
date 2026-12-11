@@ -88,7 +88,7 @@ const IMAGES_IDENTITE = {
 const imagesOf = (p) => (p.images && p.images.length ? p.images : p.image ? [p.image] : [])
 
 // Illustration animée propre à chaque service (s'anime à l'ouverture de la carte)
-function Illustration({ k, devImage, designImages, brandImages, brandName }) {
+function Illustration({ k, devImage, devVideo, designImages, brandImages, brandName }) {
   if (k === 'dev') {
     return (
       <div className="svi svi-dev">
@@ -103,6 +103,8 @@ function Illustration({ k, devImage, designImages, brandImages, brandName }) {
           <div className="sv-browser-body">
             {devImage ? (
               <img src={devImage} alt="" />
+            ) : devVideo ? (
+              <video src={`${devVideo}#t=0.1`} muted playsInline preload="metadata" />
             ) : (
               <div className="sv-ui">
                 <b className="sv-ui-hero" />
@@ -294,6 +296,8 @@ export default function Services() {
   const withImg = (p) => imagesOf(p).length > 0
   const devProject = projects.find((x) => x.category === 'dev' && withImg(x))
   const devImage = devProject ? imagesOf(devProject)[0] : ''
+  // Si les projets de dev n'ont plus que leur vidéo, on montre sa première image (vidéo à l'arrêt)
+  const devVideo = devImage ? '' : projects.find((x) => x.category === 'dev' && x.video)?.video || ''
 
   // Infographie : tes images (IMAGES_INFOGRAPHIE) sinon les affiches de tes projets
   const designProjects = projects.filter((x) => x.category === 'design' && withImg(x))
@@ -317,7 +321,7 @@ export default function Services() {
   const brandImages = [brandLogo, ...brandPosters]
   const brandName = brandProjects.length ? 'Aid Muslima' : ''
   const goContact = () => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
-  const illus = { devImage, designImages, brandImages, brandName }
+  const illus = { devImage, devVideo, designImages, brandImages, brandName }
 
   // Un clic sur un service de l'ouverture amène directement à sa feuille
   const goTo = (i) => {
