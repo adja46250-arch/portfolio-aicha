@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { useProjects } from '../lib/useProjects'
 import PosterFan from '../components/PosterFan'
 import ProjectMedia from '../components/ProjectMedia'
@@ -110,19 +110,25 @@ export default function Projects() {
   const devItems = visible.filter((p) => p.category === 'dev')
   const designItems = visible.filter((p) => p.category === 'design')
 
+  // Comme sur la page Parcours : le grand titre glisse vers la gauche et s'efface quand on descend
+  const openRef = useRef(null)
+  const { scrollYProgress: openP } = useScroll({ target: openRef, offset: ['start start', 'end start'] })
+  const titleX = useTransform(openP, [0, 1], ['0vw', '-12vw'])
+  const titleOpacity = useTransform(openP, [0, 0.8], [1, 0])
+
   return (
     <main className="pj-page pw">
-      <section className="pw-open">
+      <section className="pw-open" ref={openRef}>
         <div className="design-motifs" aria-hidden="true">
           <i className="dm-r" />
           <i className="dm-l" />
         </div>
-        <div className="pw-open-text">
+        <motion.div className="pw-open-text" style={{ x: titleX, opacity: titleOpacity }}>
           <h1 className="anton pw-title">
             <span>Mes</span>
             <span className="rose">projets</span>
           </h1>
-        </div>
+        </motion.div>
         <div className="pw-open-side">
           <p>
             Des applications construites du frontend à la base de données, et des identités visuelles pensées pour

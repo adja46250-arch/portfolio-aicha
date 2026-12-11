@@ -331,7 +331,7 @@ export default function Admin() {
     if (uploadErr) {
       setUploadError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setUploading(false)
@@ -362,7 +362,7 @@ export default function Admin() {
     if (uploadErr) {
       setUploadError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setUploading(false)
@@ -404,7 +404,7 @@ export default function Admin() {
     if (uploadErr) {
       setHeroError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setHeroUploading(false)
@@ -447,7 +447,7 @@ export default function Admin() {
     if (uploadErr) {
       setAboutError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setAboutUploading(false)
@@ -490,7 +490,7 @@ export default function Admin() {
     if (uploadErr) {
       setHomeAboutError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setHomeAboutUploading(false)
@@ -582,9 +582,9 @@ export default function Admin() {
 
   if (!isSupabaseConfigured) {
     return (
-      <main className="admin-shell wrap">
+      <main className="admin-shell wrap adm">
         <p>
-          Supabase n'est pas encore configuré — remplis <code>.env</code> à partir de{' '}
+          Supabase n'est pas encore configuré : remplis <code>.env</code> à partir de{' '}
           <code>.env.example</code> pour activer l'admin.
         </p>
       </main>
@@ -593,7 +593,7 @@ export default function Admin() {
 
   if (checkingSession) {
     return (
-      <main className="admin-shell wrap">
+      <main className="admin-shell wrap adm">
         <p>Chargement…</p>
       </main>
     )
@@ -601,11 +601,16 @@ export default function Admin() {
 
   if (!session) {
     return (
-      <main className="admin-shell wrap">
+      <main className="admin-shell wrap adm adm-login-page">
+        <div className="adm-login-side" aria-hidden="true">
+          <span className="anton">Espace</span>
+          <span className="anton adm-out">admin</span>
+        </div>
         <form className="admin-login" onSubmit={handleLogin}>
-          <h1 className="anton" style={{ fontSize: '1.6rem', marginBottom: 10 }}>
-            Connexion admin
-          </h1>
+          <h1 className="anton">Connexion</h1>
+          <p className="adm-login-hint">
+            Réservé à Aïcha pour gérer les projets, les témoignages et les photos du site.
+          </p>
           <div className="field">
             <label htmlFor="email">Email</label>
             <input
@@ -650,15 +655,17 @@ export default function Admin() {
   }
 
   return (
-    <main className="admin-shell wrap">
+    <main className="admin-shell wrap adm">
       <header className="admin-head">
-        <div>
-          <p className="eyebrow">Espace privé</p>
-          <h1 className="anton">Tableau de bord</h1>
+        <h1 className="anton">Tableau de bord</h1>
+        <div className="adm-head-actions">
+          <a className="btn btn-line" href="/" target="_blank" rel="noopener noreferrer">
+            Voir le site
+          </a>
+          <button className="btn btn-line" onClick={handleLogout}>
+            Se déconnecter
+          </button>
         </div>
-        <button className="btn btn-line" onClick={handleLogout}>
-          Se déconnecter
-        </button>
       </header>
 
       <div className="admin-stats">
@@ -666,7 +673,7 @@ export default function Admin() {
           <strong>{projects.length}</strong>
           <span>Projets</span>
           <small>
-            {devCount} web · {designCount} infographie
+            {devCount} web, {designCount} infographie
           </small>
         </div>
         <div className="admin-stat">
@@ -1093,7 +1100,7 @@ export default function Admin() {
                       <div className="admin-item-who">
                         <strong>{t.name}</strong>
                         <span>
-                          {t.role ? `${t.role} · ` : ''}
+                          {t.role ? `${t.role}, ` : ''}
                           {formatDate(t.created_at)}
                         </span>
                       </div>

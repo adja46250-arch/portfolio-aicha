@@ -69,12 +69,16 @@ const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 // ou le lien complet d'une image en ligne. Laisse '' pour que le site choisisse tout seul
 // parmi tes projets.
 // =====================================================================
-// Carte « Infographie » : 3 affiches (gauche, milieu, droite)
+// Carte « Infographie » : 5 affiches (de gauche à droite, celle du milieu est devant)
 const IMAGES_INFOGRAPHIE = [
+  '', // tout à gauche
   '', // gauche
   '', // milieu
   '', // droite
+  '', // tout à droite
 ]
+// Si une case ci-dessus est vide, on prend l'affiche du projet dont le titre contient ce mot
+const AFFICHES_PAR_TITRE = ['rentre', 'gala', 'tombola', 'pub', 'affiche jma']
 // Carte « Identité visuelle » : le logo (médaillon rond) + jusqu'à 3 affiches derrière
 const IMAGES_IDENTITE = {
   logo: '',
@@ -88,6 +92,12 @@ function Illustration({ k, devImage, designImages, brandImages, brandName }) {
   if (k === 'dev') {
     return (
       <div className="svi svi-dev">
+        <div className="sv-term">
+          <span>$ npm run build</span>
+          <span className="ok">✓ Compilé</span>
+          <span>$ git push</span>
+          <span className="ok">✓ Site en ligne</span>
+        </div>
         <div className="sv-browser">
           <div className="sv-browser-bar"><i /><i /><i /><span /></div>
           <div className="sv-browser-body">
@@ -102,22 +112,29 @@ function Illustration({ k, devImage, designImages, brandImages, brandName }) {
             )}
           </div>
         </div>
-        <pre className="sv-code"><span className="l1">{'const idee = await creer()'}</span>{'\n'}<span className="l2">{'return <Site {...idee} />'}</span></pre>
+        <pre className="sv-code">
+          <span className="l1">{'const idee = await creer()'}</span>
+          <span className="l2">{'const site = coder(idee)'}</span>
+          <span className="l3">{'await mettreEnLigne(site)'}</span>
+          <span className="l4">{'return <Site {...site} />'}</span>
+        </pre>
         <span className="svi-chip c1">{'</>'}</span>
         <span className="svi-chip c2">React</span>
+        <span className="svi-chip c3">Laravel</span>
+        <span className="svi-chip c4">Supabase</span>
       </div>
     )
   }
   if (k === 'design') {
-    const imgs = designImages.slice(0, 3)
+    const imgs = designImages.slice(0, 5)
     return (
       <div className="svi svi-design">
-        {[0, 1, 2].map((i) => (
+        {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className={`svi-poster p${i + 1}`}>
             {imgs[i] ? (
               <img src={imgs[i]} alt="" />
             ) : (
-              <span className={`svi-poster-css v${i + 1}`}><b>{['AFFICHE', 'FLYER', 'VISUEL'][i]}</b><i /><em /></span>
+              <span className={`svi-poster-css v${(i % 3) + 1}`}><b>{['AFFICHE', 'FLYER', 'VISUEL', 'AFFICHE', 'FLYER'][i]}</b><i /><em /></span>
             )}
           </div>
         ))}
@@ -150,12 +167,16 @@ function Illustration({ k, devImage, designImages, brandImages, brandName }) {
         <b>Ton plan de départ</b>
         <ul>
           <li style={{ '--d': '0.5s' }}><i /><span>Choisir les bons outils</span></li>
-          <li style={{ '--d': '1.2s' }}><i /><span>Mettre en ligne</span></li>
-          <li style={{ '--d': '1.9s' }}><i /><span>Prendre en main</span></li>
+          <li style={{ '--d': '1.1s' }}><i /><span>Créer les comptes utiles</span></li>
+          <li style={{ '--d': '1.7s' }}><i /><span>Mettre en ligne</span></li>
+          <li style={{ '--d': '2.3s' }}><i /><span>Prendre en main</span></li>
+          <li style={{ '--d': '2.9s' }}><i /><span>Suivi après la livraison</span></li>
         </ul>
       </div>
       <span className="svi-bubble b1">Par où commencer ?</span>
       <span className="svi-bubble b2">On y va ensemble</span>
+      <span className="svi-bubble b3">Et si j'ai une question après ?</span>
+      <span className="svi-bubble b4">Je reste disponible</span>
     </div>
   )
 }
@@ -263,6 +284,11 @@ function Method() {
 export default function Services() {
   const { projects } = useProjects()
   const stackRef = useRef(null)
+  // Comme sur la page Parcours : le grand titre glisse vers la gauche et s'efface quand on descend
+  const openRef = useRef(null)
+  const { scrollYProgress: openP } = useScroll({ target: openRef, offset: ['start start', 'end start'] })
+  const titleX = useTransform(openP, [0, 1], ['0vw', '-12vw'])
+  const titleOpacity = useTransform(openP, [0, 0.8], [1, 0])
   const { scrollYProgress: stackP } = useScroll({ target: stackRef, offset: ['start start', 'end end'] })
 
   const withImg = (p) => imagesOf(p).length > 0
@@ -270,8 +296,16 @@ export default function Services() {
   const devImage = devProject ? imagesOf(devProject)[0] : ''
 
   // Infographie : tes images (IMAGES_INFOGRAPHIE) sinon les affiches de tes projets
-  const autoDesign = projects.filter((x) => x.category === 'design').flatMap(imagesOf)
-  const designImages = [0, 1, 2].map((i) => IMAGES_INFOGRAPHIE[i] || autoDesign[i] || '')
+  const designProjects = projects.filter((x) => x.category === 'design' && withImg(x))
+  const posters = designProjects.filter((x) => !/mariage|couple|logo|badge|carte|invitation|box|pack|diplome/.test(norm(x.title)))
+  const used = new Set()
+  const byTitle = AFFICHES_PAR_TITRE.map((w) => {
+    const p = posters.find((x) => !used.has(x.id) && norm(x.title).includes(w))
+    if (p) used.add(p.id)
+    return p ? imagesOf(p)[0] : ''
+  })
+  const spare = posters.filter((x) => !used.has(x.id)).map((x) => imagesOf(x)[0])
+  const designImages = [0, 1, 2, 3, 4].map((i) => IMAGES_INFOGRAPHIE[i] || byTitle[i] || spare.shift() || '')
 
   // Identité visuelle : tes images (IMAGES_IDENTITE) sinon les projets « Muslima » / « logo » / « identité »
   const brandProjects = projects.filter((x) => /muslima/.test(norm(x.title)) && withImg(x))
@@ -300,12 +334,12 @@ export default function Services() {
   return (
     <main className="pc-page sv-page sx">
       {/* ---------- Ouverture ---------- */}
-      <section className="sx-open">
+      <section className="sx-open" ref={openRef}>
         <div className="design-motifs" aria-hidden="true">
           <i className="dm-r" />
           <i className="dm-l" />
         </div>
-        <div className="sx-open-text">
+        <motion.div className="sx-open-text" style={{ x: titleX, opacity: titleOpacity }}>
           <h1 className="anton sx-title">
             <span>Mes</span>
             <span className="rose">services</span>
@@ -314,7 +348,7 @@ export default function Services() {
             Du site web à l'identité visuelle, je t'aide à présenter ton activité de façon claire, soignée et fidèle
             à ton image. Chaque projet est pensé sur mesure, avec une relation directe et honnête.
           </p>
-        </div>
+        </motion.div>
         <ul className="sx-open-list" aria-label="Les services">
           {SERVICES.map((sv, i) => (
             <li key={sv.key} style={{ '--i': i }}>
