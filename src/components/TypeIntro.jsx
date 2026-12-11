@@ -32,7 +32,8 @@ function frame(l, c) {
 export default function TypeIntro() {
   const [shown, setShown] = useState(() => frame(0, 0))
   const [active, setActive] = useState(0) // ligne qui porte le curseur
-  const timers = useRef([])
+  const timers = useRef(new Set())
+  const root = useRef(null)
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -45,44 +46,67 @@ export default function TypeIntro() {
     let cancelled = false
     const wait = (ms) =>
       new Promise((resolve) => {
-        const id = setTimeout(resolve, ms)
-        timers.current.push(id)
+        const id = setTimeout(() => {
+          timers.current.delete(id)
+          resolve()
+        }, ms)
+        timers.current.add(id)
       })
+
+    // Pause quand l'intro n'est plus à l'écran : rien ne tourne pour rien
+    let visible = true
+    let resume = null
+    const io =
+      'IntersectionObserver' in window && root.current
+        ? new IntersectionObserver(([e]) => {
+            visible = e.isIntersecting
+            if (visible && resume) {
+              resume()
+              resume = null
+            }
+          })
+        : null
+    io?.observe(root.current)
+    const tick = async (ms) => {
+      await wait(ms)
+      if (!visible && !cancelled) await new Promise((r) => (resume = r))
+    }
 
     async function run() {
       setShown(frame(0, 0))
       setActive(0)
-      await wait(START_DELAY)
+      await tick(START_DELAY)
       while (!cancelled) {
         // Écriture
         for (let l = 0; l < LINES.length && !cancelled; l++) {
           setActive(l)
           for (let c = 1; c <= LINES[l].length && !cancelled; c++) {
             setShown(frame(l, c))
-            await wait(TYPE_SPEED)
+            await tick(TYPE_SPEED)
           }
-          await wait(LINE_PAUSE)
+          await tick(LINE_PAUSE)
         }
-        await wait(HOLD)
+        await tick(HOLD)
 
         // Effacement, de la dernière ligne à la première
         for (let l = LINES.length - 1; l >= 0 && !cancelled; l--) {
           setActive(l)
           for (let c = LINES[l].length - 1; c >= 0 && !cancelled; c--) {
             setShown(frame(l, c))
-            await wait(ERASE_SPEED)
+            await tick(ERASE_SPEED)
           }
         }
         setActive(0)
-        await wait(RESTART_DELAY)
+        await tick(RESTART_DELAY)
       }
     }
 
     run()
     return () => {
       cancelled = true
+      io?.disconnect()
       timers.current.forEach(clearTimeout)
-      timers.current = []
+      timers.current.clear()
     }
   }, [])
 
@@ -91,6 +115,7 @@ export default function TypeIntro() {
 
   return (
     <section
+      ref={root}
       className="type-intro wrap"
       aria-label={LINES.join(' ')}
       style={{ '--chars': longest }}

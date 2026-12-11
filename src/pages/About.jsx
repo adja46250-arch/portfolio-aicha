@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Reveal from '../components/Reveal'
+import { AnimatePresence, motion, useScroll, useTransform, useMotionValueEvent, useReducedMotion } from 'framer-motion'
 import { SkillIcons } from '../components/SkillIcons'
-import SkyClouds from '../components/SkyClouds'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 
-// Parcours affiché sur la page (modifiable ici, dans le code).
-const DEFAULT_FORMATIONS = [
+// ---- Parcours (modifiable ici, dans le code), du plus ancien au plus récent.
+const STEPS = [
   {
-    id: 'licence',
-    period: '2023-2026',
-    title: 'Licence en Sciences Informatiques',
-    place: "Groupe ITA (Institut des Technologies d'Abidjan) annexe Bouaké",
+    id: 'college',
+    period: 'Avant 2020',
+    title: 'Collège Al-Fourqan, Bouaké',
+    place: 'Établissement franco-arabe, BEPC',
     description:
-      "Formation orientée vers la conception et le développement de solutions informatiques : programmation, bases de données, développement web, algorithmique, systèmes d'information et gestion de projets informatiques.",
+      "J’ai effectué mon parcours au Collège Al-Fourqan, un établissement franco-arabe, où j’ai obtenu mon BEPC. J’y ai construit mes bases scolaires tout en suivant un enseignement en sciences arabes et en langue arabe, avant de poursuivre dans l’enseignement technique.",
   },
   {
     id: 'lycee',
@@ -26,30 +25,23 @@ const DEFAULT_FORMATIONS = [
       "Cette formation m'a permis de développer une première culture technique, ma capacité à analyser des systèmes et mon goût pour les technologies.",
   },
   {
-    id: 'college',
-    period: 'Avant 2020',
-    title: 'Collège Al-Fourqan, Bouaké',
-    place: 'Enseignement général',
-    description:
-      "Parcours scolaire dans un environnement franco-arabe, qui m'a permis de construire mes bases académiques avant de poursuivre une formation technique au Lycée Technique de Bouaké.",
-  },
-  {
-    id: 'college-arabe',
-    period: 'Avant 2020',
-    title: 'Collège Al-Fourqan, Bouaké',
-    place: 'Enseignement Langue arabe',
-    description:
-      "J’ai effectué mon parcours au Collège Al-Fourqan, un établissement franco-arabe, où j’ai obtenu mon BEPC. Cette formation m’a permis de développer mes bases scolaires tout en suivant un enseignement en sciences arabes et en langue arabe, avant de poursuivre mon parcours dans l’enseignement technique.",
-  },
-  {
     id: 'infographie',
     period: '2020-2026',
     title: 'Infographie',
     place: 'Apprentissage autodidacte',
     description:
-      "L’infographie est un domaine que j’ai développé en autodidacte, principalement à travers des tutoriels, l’expérimentation et la réalisation de projets personnels. Au fil de ma pratique, j’ai appris à utiliser différents outils de création graphique et à travailler sur des supports tels que logos, affiches, flyers, visuels pour les réseaux sociaux et éléments d’identité visuelle.",
+      "L’infographie est un domaine que j’ai développé en autodidacte, principalement à travers des tutoriels, l’expérimentation et la réalisation de projets personnels. J’ai appris à utiliser différents outils de création graphique et à travailler sur des logos, affiches, flyers, visuels pour les réseaux sociaux et éléments d’identité visuelle.",
+    note: 'Apprendre en faisant a toujours été ma manière de progresser : tester, créer, corriger et recommencer.',
+  },
+  {
+    id: 'licence',
+    period: '2023-2026',
+    title: 'Licence en Sciences Informatiques',
+    place: "Groupe ITA (Institut des Technologies d'Abidjan), annexe de Bouaké",
+    description:
+      "Formation orientée vers la conception et le développement de solutions informatiques : programmation, bases de données, développement web, algorithmique, systèmes d'information et gestion de projets informatiques.",
     note:
-      "Apprendre en faisant, a toujours été ma manière de progresser : tester, créer, corriger et recommencer.",
+      "Mon parcours a commencé dans l'électronique avant d'évoluer naturellement vers les sciences informatiques et le développement de solutions numériques.",
   },
 ]
 
@@ -58,24 +50,23 @@ const EXTRA_TRAININGS = [
   {
     tag: 'Certification',
     title: 'YouthJob',
-    place: 'Entrepreneuriat, soft skills, recherche d\'emploi',
+    place: "Entrepreneuriat, soft skills, recherche d'emploi",
     description:
       "Certification axée sur des compétences professionnelles complémentaires : entrepreneuriat, communication, savoir-être professionnel, préparation à l'emploi et techniques de recherche d'opportunités.",
   },
   {
     tag: 'Apprentissage continu',
-    title: 'Bootcamps & formations pratiques',
+    title: 'Bootcamps et formations pratiques',
     place: 'Renforcement technique et professionnel',
     description:
-      "En complément de mon parcours académique, je participe à différents bootcamps et formations pratiques pour renforcer mes compétences techniques et rester en apprentissage continu.",
+      'En complément de mon parcours académique, je participe à différents bootcamps et formations pratiques pour renforcer mes compétences techniques et rester en apprentissage continu.',
   },
 ]
 
-// ---- Compétences : regroupées par domaine, chacune avec son logo.
 const LANGUAGES = [
-  { name: 'Français', level: 'Intermédiaire avancé', note: 'Langue de mes études et de mon travail', score: 4, ghost: 'Fr' },
-  { name: 'Arabe', level: 'Intermédiaire avancé', note: 'Langue de mon enfance en Arabie saoudite', score: 4, ghost: 'ع' },
-  { name: 'Djoula', level: 'Langue maternelle', note: 'La langue de ma famille et de mes racines', score: 5, ghost: 'Dj' },
+  { name: 'Djoula', level: 'Langue maternelle', note: 'La langue de ma famille et de mes racines', ghost: 'Dj' },
+  { name: 'Arabe', level: 'Intermédiaire avancé', note: 'La langue de mon enfance en Arabie saoudite', ghost: 'ع' },
+  { name: 'Français', level: 'Intermédiaire avancé', note: 'La langue de mes études et de mon travail', ghost: 'Fr' },
 ]
 
 const SKILLS = [
@@ -90,14 +81,14 @@ const SKILLS = [
     ],
   },
   {
-    group: 'Données & services',
+    group: 'Données et services',
     items: [
       { name: 'MySQL', icon: 'mysql' },
       { name: 'Supabase', icon: 'supabase' },
     ],
   },
   {
-    group: 'Design & infographie',
+    group: 'Design et infographie',
     items: [
       { name: 'Photoshop', icon: 'photoshop' },
       { name: 'Illustrator', icon: 'illustrator' },
@@ -107,12 +98,143 @@ const SKILLS = [
   },
 ]
 
+// ---------- Ouverture : grand titre, photo détourée, léger décalage au défilement ----------
+function Opening({ photo }) {
+  const ref = useRef(null)
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start start', 'end start'] })
+  const titleX = useTransform(p, [0, 1], ['0vw', '-12vw'])
+  const titleOpacity = useTransform(p, [0, 0.8], [1, 0])
+  const photoY = useTransform(p, [0, 1], ['0%', '18%'])
+
+  return (
+    <section className="pk-open" ref={ref}>
+      <div className="design-motifs" aria-hidden="true">
+        <i className="dm-r" />
+        <i className="dm-l" />
+      </div>
+      <motion.div className="pk-open-text" style={{ x: titleX, opacity: titleOpacity }}>
+        <h1 className="anton pk-title">
+          <span>Mon</span>
+          <span className="rose">parcours</span>
+        </h1>
+        <p>Je mêle logique du code et sens créatif pour concevoir des expériences numériques qui ont leur propre identité.</p>
+      </motion.div>
+      {photo && <motion.img src={photo} alt="Aïcha" className="pk-open-photo" style={{ y: photoY }} />}
+    </section>
+  )
+}
+
+// ---------- Formation : la scène reste fixée, une grande année à gauche, le récit à droite ----------
+function Timeline() {
+  const ref = useRef(null)
+  const [index, setIndex] = useState(0)
+  const reduce = useReducedMotion()
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+  const bar = useTransform(p, [0, 1], [0, 1])
+  useMotionValueEvent(p, 'change', (v) => {
+    setIndex(Math.min(STEPS.length - 1, Math.floor(v * STEPS.length * 0.999)))
+  })
+
+  const s = STEPS[index]
+  const go = (i) => {
+    const el = ref.current
+    if (!el) return
+    const top = el.getBoundingClientRect().top + window.scrollY
+    const span = el.offsetHeight - window.innerHeight
+    window.scrollTo({ top: top + (span * (i + 0.5)) / STEPS.length, behavior: 'smooth' })
+  }
+
+  if (reduce) {
+    return (
+      <section className="pk-tl pk-tl-static">
+        <h2 className="anton pk-h2">Formation</h2>
+        {STEPS.map((st) => (
+          <article key={st.id} className="pk-tl-static-item">
+            <span className="pk-period">{st.period}</span>
+            <h3>{st.title}</h3>
+            <span className="pk-place">{st.place}</span>
+            <p>{st.description}</p>
+            {st.note && <p className="pk-note">{st.note}</p>}
+          </article>
+        ))}
+      </section>
+    )
+  }
+
+  return (
+    <section className="pk-tl" ref={ref} style={{ height: `${STEPS.length * 100}vh` }}>
+      <div className="pk-tl-stage">
+        <div className="pk-tl-head">
+          <h2 className="anton pk-h2">Formation</h2>
+        </div>
+
+        <div className="pk-tl-body">
+          <div className="pk-tl-year" aria-hidden="true">
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={s.id}
+                initial={{ y: '40%', opacity: 0 }}
+                animate={{ y: '0%', opacity: 1 }}
+                exit={{ y: '-40%', opacity: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {(s.period.includes('-') ? s.period.split('-') : s.period.split(' ')).map((part, i) => (
+                  <b key={i} className={i ? 'is-end' : ''}>
+                    {part}
+                  </b>
+                ))}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+
+          <div className="pk-tl-text" aria-live="polite">
+            <AnimatePresence mode="wait">
+              <motion.article
+                key={s.id}
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: -30, opacity: 0 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <h3>{s.title}</h3>
+                <span className="pk-place">{s.place}</span>
+                <p>{s.description}</p>
+                {s.note && <p className="pk-note">{s.note}</p>}
+              </motion.article>
+            </AnimatePresence>
+          </div>
+        </div>
+
+        <div className="pk-tl-nav">
+          <div className="pk-tl-rail" aria-hidden="true">
+            <motion.span style={{ scaleX: bar }} />
+          </div>
+          <ol>
+            {STEPS.map((st, i) => (
+              <li key={st.id}>
+                <button
+                  type="button"
+                  className={i === index ? 'is-on' : i < index ? 'is-past' : ''}
+                  onClick={() => go(i)}
+                  aria-label={`${st.period} : ${st.title}`}
+                >
+                  <i aria-hidden="true" />
+                  <span>{st.period}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function About() {
   const [photo, setPhoto] = useState('')
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
-
     supabase
       .from('settings')
       .select('about_image')
@@ -123,237 +245,87 @@ export default function About() {
       })
   }, [])
 
-  const skillsRef = useRef(null)
-  const trackRef = useRef(null)
-  const stageRef = useRef(null)
-  const scrollRef = useRef(null)
-
-  // Le cadre crème et la photo restent fixes ; seule la frise défile à l'intérieur du cadre.
-  useEffect(() => {
-    const track = trackRef.current
-    const stage = stageRef.current
-    const inner = scrollRef.current
-    if (!track || !stage || !inner) return
-    const mq = window.matchMedia('(max-width: 820px)')
-    let raf = 0
-    let dist = 0
-
-    const measure = () => {
-      if (mq.matches) {
-        track.style.height = ''
-        inner.style.transform = ''
-        dist = 0
-        return
-      }
-      dist = Math.max(0, inner.scrollHeight - stage.clientHeight)
-      track.style.height = `${stage.offsetHeight + dist}px`
-      update()
-    }
-    const update = () => {
-      raf = 0
-      if (mq.matches || !dist) return
-      const top = track.getBoundingClientRect().top
-      const p = Math.min(1, Math.max(0, (84 - top) / dist))
-      inner.style.transform = `translate3d(0, ${-p * dist}px, 0)`
-    }
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update) }
-
-    measure()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', measure)
-    const ro = new ResizeObserver(measure)
-    ro.observe(inner)
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', measure)
-      ro.disconnect()
-      if (raf) cancelAnimationFrame(raf)
-    }
-  }, [])
-
   return (
-    <main className="pc-page">
-      {/* ---------- Titre de la page (même style que « Mes projets ») ---------- */}
-      <div className="pj-hero pc-hero">
-        <div className="design-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
+    <main className="pc-page pk">
+      <Opening photo={photo} />
+
+      <Timeline />
+
+      {/* ---------- Formations complémentaires : grandes lignes ---------- */}
+      <section className="pk-sec wrap">
+        <div className="pk-sec-head">
+          <h2 className="anton pk-h2">Formations complémentaires</h2>
+          <p>Des apprentissages en plus du cursus, pour rester curieuse et toujours avancer.</p>
         </div>
-        <section className="page-hero wrap">
-          <p className="eyebrow">Qui je suis</p>
-          <h1 className="anton">
-            Mon <span className="rose">parcours</span>
-          </h1>
-          <p>
-            Je mêle logique du code et sens créatif pour concevoir des expériences numériques qui ont leur propre identité.
-          </p>
-        </section>
-      </div>
-
-      {/* ---------- Formation : frise sur fond clair, photo fixe sur fond sombre ---------- */}
-      <section className="pc-dark pc-formation">
-        <div className="design-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
-        </div>
-        <div className="wrap pc-inner">
-          <Reveal>
-            <div className="pj-head">
-              <span className="dev-eyebrow">Parcours</span>
-              <h2 className="pj-title">Formation</h2>
-            </div>
-            <div className="parcours-intro">
-              <p className="parcours-lead">
-                Entre technique et créativité, un parcours guidé par l’envie de comprendre, d’apprendre et de créer.
-              </p>
-              <p>
-                Mon parcours s’est construit entre apprentissage académique, curiosité technique et pratique personnelle.
-                Au fil des années, j’ai développé un profil qui combine développement informatique et création visuelle. Ma formation m’a donné les bases techniques, tandis que mes apprentissages personnels et mes projets m’ont permis d’explorer d’autres domaines et de développer ma créativité.
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="formation-track" ref={trackRef}>
-          <div className="formation-layout formation-stage" ref={stageRef}>
-            <div className="timeline-panel">
-              <div className="timeline-bg" aria-hidden="true">
-                <div className="dev-motifs">
-                  <i className="dm-r" />
-                  <i className="dm-l" />
-                </div>
-              </div>
-              <div className="timeline-scroll" ref={scrollRef}>
-              <ol className="timeline">
-                {DEFAULT_FORMATIONS.map((f) => (
-                  <li key={f.id} className="timeline-item">
-                    <span className="timeline-period">{f.period}</span>
-                    <h3>{f.title}</h3>
-                    {f.place && <span className="timeline-place">{f.place}</span>}
-                    {f.description && <p>{f.description}</p>}
-                    {f.note && <blockquote className="timeline-note">{f.note}</blockquote>}
-                  </li>
-                ))}
-              </ol>
-              </div>
-            </div>
-
-            {photo && (
-              <div className="formation-photo">
-                <span className="formation-shape formation-shape-a" aria-hidden="true" />
-                <span className="formation-shape formation-shape-b" aria-hidden="true" />
-                <span className="formation-dots" aria-hidden="true" />
-                <img src={photo} alt="Aïcha" className="formation-photo-img" />
-              </div>
-            )}
-          </div>
-          </div>
-
-          <p className="parcours-quote">
-            Mon parcours a commencé dans l'électronique avant d'évoluer naturellement vers les
-            sciences informatiques et le développement de solutions numériques.
-          </p>
-        </div>
-      </section>
-
-      {/* ---------- Formations complémentaires ---------- */}
-      <section className="pc-dark pc-extra">
-        <div className="design-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
-        </div>
-        <div className="wrap pc-inner">
-          <Reveal>
-            <div className="pj-head">
-              <span className="dev-eyebrow">Parcours</span>
-              <h2 className="pj-title">Formations complémentaires</h2>
-            </div>
-            <p className="pc-lead">Des apprentissages en plus du cursus, pour rester curieuse et toujours avancer.</p>
-          </Reveal>
-          <div className="extra-grid">
-            {EXTRA_TRAININGS.map((t, i) => (
-              <Reveal key={t.title} delay={i * 0.1} as="article" className="extra-card">
-                <span className="extra-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                <span className="extra-tag">{t.tag}</span>
+        <div className="pk-rows">
+          {EXTRA_TRAININGS.map((t) => (
+            <article key={t.title} className="pk-row">
+              <div className="pk-row-main">
+                <span className="pk-row-tag">{t.tag}</span>
                 <h3>{t.title}</h3>
-                <span className="extra-place">{t.place}</span>
+              </div>
+              <div className="pk-row-side">
+                <span className="pk-place">{t.place}</span>
                 <p>{t.description}</p>
-              </Reveal>
-            ))}
-          </div>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
       {/* ---------- Langues parlées ---------- */}
-      <section className="pc-dark pc-langues">
-        <div className="design-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
+      <section className="pk-sec wrap">
+        <div className="pk-sec-head">
+          <h2 className="anton pk-h2">Langues parlées</h2>
         </div>
-        <div className="wrap pc-inner">
-          <Reveal>
-            <div className="pj-head">
-              <span className="dev-eyebrow">Parcours</span>
-              <h2 className="pj-title">Langues parlées</h2>
-            </div>
-          </Reveal>
-          <div className="lang-grid">
-            {LANGUAGES.map((l, i) => (
-              <Reveal key={l.name} delay={i * 0.1} as="article" className="lang-card">
-                <span className="lang-ghost" aria-hidden="true">{l.ghost}</span>
-                <h3>{l.name}</h3>
-                <span className="lang-level">{l.level}</span>
-                <span className="lang-meter" role="img" aria-label={`Niveau ${l.score} sur 5`}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <i key={n} className={n <= l.score ? 'on' : ''} />
-                  ))}
-                </span>
-                <p>{l.note}</p>
-              </Reveal>
-            ))}
-          </div>
+        <div className="pk-langs">
+          {LANGUAGES.map((l) => (
+            <article key={l.name} className="pk-lang">
+              <span className="pk-lang-ghost" aria-hidden="true">{l.ghost}</span>
+              <h3>{l.name}</h3>
+              <span className="pk-lang-level">{l.level}</span>
+              <p>{l.note}</p>
+            </article>
+          ))}
         </div>
       </section>
 
-      {/* ---------- Compétences techniques : fond clair, dégradé avant et après ---------- */}
-      <div className="pj-top pc-skills" ref={skillsRef}>
-        <div className="dev-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
+      {/* ---------- Compétences : une rangée par domaine ---------- */}
+      <section className="pk-sec wrap">
+        <div className="pk-sec-head">
+          <h2 className="anton pk-h2">Compétences techniques</h2>
         </div>
-        <SkyClouds targetRef={skillsRef} variant="dev-clouds" offset={['start end', 'start 15%']} />
-        <section className="wrap pc-inner">
-          <Reveal>
-            <div className="pj-head">
-              <span className="dev-eyebrow">Parcours</span>
-              <h2 className="pj-title">Compétences techniques</h2>
+        <div className="pk-stack">
+          {SKILLS.map((sk) => (
+            <div key={sk.group} className="pk-stack-row">
+              <h3>{sk.group}</h3>
+              <ul>
+                {sk.items.map((item) => (
+                  <li key={item.name}>
+                    <span className="pk-chip-icon">{SkillIcons[item.icon]}</span>
+                    {item.name}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </Reveal>
-          <div className="skills-block">
-            {SKILLS.map((sk) => (
-              <Reveal key={sk.group} className="skills-section">
-                <span className="skills-group">{sk.group}</span>
-                <div className="skill-grid">
-                  {sk.items.map((item) => (
-                    <div key={item.name} className="skill-card">
-                      <span className="skill-icon">{SkillIcons[item.icon]}</span>
-                      {item.name}
-                    </div>
-                  ))}
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-        <SkyClouds targetRef={skillsRef} variant="dev-clouds-b" offset={['end end', 'end 35%']} />
-      </div>
+          ))}
+        </div>
+      </section>
 
-      <Reveal as="section" className="about-block wrap univers-teaser">
-        <h2>En dehors du code</h2>
-        <p className="univers-lead">Derrière le code, il y a Aïcha.</p>
-        <Link to="/univers" className="univers-btn">
-          Découvrir mon univers
-        </Link>
-      </Reveal>
+      {/* ---------- Vers « Mon univers » ---------- */}
+      <section className="pk-end">
+        <span className="pk-end-giant" aria-hidden="true">
+          Univers
+        </span>
+        <div className="pk-end-inner">
+          <h2 className="anton">
+            Derrière le code, <span className="rose">il y a Aïcha.</span>
+          </h2>
+          <Link to="/univers" className="univers-btn pk-end-btn">
+            Découvrir mon univers
+          </Link>
+        </div>
+      </section>
     </main>
   )
 }

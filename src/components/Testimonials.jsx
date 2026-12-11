@@ -109,11 +109,9 @@ export default function Testimonials() {
   return (
     <section className="testimonials wrap">
       <div className="testi-head">
-        <span className="testi-badge">Témoignages</span>
-        <h2>
-          Ils en parlent : <span>la confiance</span>
-          <br />
-          de ceux qui m'ont vue travailler
+        <h2 className="anton">
+          Ils en parlent
+          <span>La confiance de celles et ceux qui m'ont vue travailler</span>
         </h2>
       </div>
 
@@ -171,7 +169,7 @@ export default function Testimonials() {
 
       <div className="testi-cta">
         <button type="button" className="testi-btn" onClick={openForm}>
-          <span aria-hidden="true">✎</span> Témoigner
+          Laisser un témoignage
         </button>
         <p>Ton avis sera publié après validation.</p>
       </div>

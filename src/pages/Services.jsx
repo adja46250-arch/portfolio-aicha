@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { motion, useScroll, useTransform, useMotionValueEvent, useReducedMotion } from 'framer-motion'
 import { useProjects } from '../lib/useProjects'
-import Reveal from '../components/Reveal'
-import SkyClouds from '../components/SkyClouds'
 import ContactBand from '../components/ContactBand'
 
 // Services proposés (modifiable ici, dans le code).
@@ -57,10 +56,10 @@ const SERVICES = [
 ]
 
 const STEPS = [
-  { title: 'On discute', icon: '💬', tag: 'Un échange', text: "Tu m'expliques ton projet, tes envies et ton budget. J'écoute et je pose les bonnes questions." },
-  { title: 'Je propose', icon: '✏️', tag: 'Une maquette', text: 'Je te présente une idée claire : maquette, style ou plan du site, avant de me lancer.' },
-  { title: 'Je crée', icon: '🧵', tag: 'Le projet prend forme', text: "Je réalise le projet en te tenant au courant. Tu peux demander des ajustements en cours de route." },
-  { title: 'Je livre', icon: '🎁', tag: 'Ton projet prêt', text: 'Tu reçois tes fichiers ou ton site en ligne, avec un petit accompagnement pour bien démarrer.' },
+  { title: 'On discute', tag: 'Un échange', text: "Tu m'expliques ton projet, tes envies et ton budget. J'écoute et je pose les bonnes questions." },
+  { title: 'Je propose', tag: 'Une maquette', text: 'Je te présente une idée claire : maquette, style ou plan du site, avant de me lancer.' },
+  { title: 'Je crée', tag: 'Le projet prend forme', text: "Je réalise le projet en te tenant au courant. Tu peux demander des ajustements en cours de route." },
+  { title: 'Je livre', tag: 'Ton projet prêt', text: 'Tu reçois tes fichiers ou ton site en ligne, avec un petit accompagnement pour bien démarrer.' },
 ]
 
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -156,39 +155,115 @@ function Illustration({ k, devImage, designImages, brandImages, brandName }) {
         </ul>
       </div>
       <span className="svi-bubble b1">Par où commencer ?</span>
-      <span className="svi-bubble b2">On y va ensemble 🤝</span>
+      <span className="svi-bubble b2">On y va ensemble</span>
     </div>
   )
 }
 
-export default function Services() {
-  const stepsRef = useRef(null)
-  const wayRef = useRef(null)
-  const [wayP, setWayP] = useState(0)
+// ---------- Un service = une feuille plein écran ; la suivante vient se poser par-dessus ----------
+function ServicePanel({ sv, i, count, progress, illus, goContact }) {
+  const ref = useRef(null)
+  const [visible, setVisible] = useState(false)
+  // la feuille recule un peu quand la suivante la recouvre
+  const from = i / (count - 1)
+  const to = (i + 1) / (count - 1)
+  const scale = useTransform(progress, [from, to], [1, i < count - 1 ? 0.92 : 1])
+  const dim = useTransform(progress, [from, to], [0, i < count - 1 ? 0.55 : 0])
 
-  // Le fil doré se tisse au fil du défilement
+  // l'illustration s'anime quand la feuille est à l'écran
   useEffect(() => {
-    let raf = 0
-    const update = () => {
-      raf = 0
-      const el = wayRef.current
-      if (!el) return
-      const r = el.getBoundingClientRect()
-      const p = (window.innerHeight * 0.78 - r.top) / (r.height * 0.85)
-      setWayP(Math.max(0, Math.min(1, p)))
+    const el = ref.current
+    if (!el || !('IntersectionObserver' in window)) {
+      setVisible(true)
+      return
     }
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update) }
-    update()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-      if (raf) cancelAnimationFrame(raf)
-    }
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setVisible(true), { threshold: 0.45 })
+    io.observe(el)
+    return () => io.disconnect()
   }, [])
+
+  return (
+    <article ref={ref} className={`sx-panel sv-item${visible ? ' is-open' : ''}`} style={{ zIndex: i + 1 }}>
+      <motion.div className="sx-sheet" style={{ scale }}>
+        <div className="sx-text">
+          <span className="sx-tag">{sv.tag}</span>
+          <h3>{sv.title}</h3>
+          <p className="sx-lead">{sv.short}</p>
+          <p className="sx-desc">{sv.description}</p>
+          <ul className="sx-points">
+            {sv.points.map((pt) => (
+              <li key={pt}>{pt}</li>
+            ))}
+          </ul>
+          <div className="sx-foot">
+            <div className="sx-tools">
+              {sv.tools.map((t) => (
+                <span key={t}>{t}</span>
+              ))}
+            </div>
+            {sv.to ? (
+              <Link to={sv.to} className="sx-link">
+                {sv.cta}
+              </Link>
+            ) : (
+              <button type="button" className="sx-link" onClick={goContact}>
+                {sv.cta}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="sx-visual" aria-hidden="true">
+          <Illustration k={sv.key} {...illus} />
+        </div>
+        <motion.span className="sx-dim" style={{ opacity: dim }} aria-hidden="true" />
+      </motion.div>
+    </article>
+  )
+}
+
+// ---------- Méthode : la scène reste fixée, chaque étape se remplit de couleur à son tour ----------
+function Method() {
+  const ref = useRef(null)
+  const reduce = useReducedMotion()
+  const [fill, setFill] = useState(() => STEPS.map(() => (reduce ? 1 : 0)))
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+  useMotionValueEvent(p, 'change', (v) => {
+    if (reduce) return
+    const u = v * (STEPS.length + 0.3)
+    setFill(STEPS.map((_, i) => Math.min(1, Math.max(0, u - i))))
+  })
+  const line = useTransform(p, [0, 1], [0, 1])
+
+  return (
+    <section className={`sx-method${reduce ? ' is-static' : ''}`} ref={ref}>
+      <div className="sx-method-stage">
+        <h2 className="anton sx-h2">Comment je travaille</h2>
+        <div className="sx-rail" aria-hidden="true">
+          <motion.span style={{ scaleX: line }} />
+        </div>
+        <ol className="sx-steps">
+          {STEPS.map((st, i) => (
+            <li key={st.title} className={fill[i] >= 1 ? 'is-done' : fill[i] > 0 ? 'is-on' : ''} style={{ '--f': fill[i] }}>
+              <h3 className="sx-step-word">
+                <span className="sx-step-out">{st.title}</span>
+                <span className="sx-step-in" aria-hidden="true">
+                  {st.title}
+                </span>
+              </h3>
+              <span className="sx-step-tag">{st.tag}</span>
+              <p>{st.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+export default function Services() {
   const { projects } = useProjects()
-  const [open, setOpen] = useState(0)
+  const stackRef = useRef(null)
+  const { scrollYProgress: stackP } = useScroll({ target: stackRef, offset: ['start start', 'end end'] })
 
   const withImg = (p) => imagesOf(p).length > 0
   const devProject = projects.find((x) => x.category === 'dev' && withImg(x))
@@ -208,149 +283,58 @@ export default function Services() {
   const brandImages = [brandLogo, ...brandPosters]
   const brandName = brandProjects.length ? 'Aid Muslima' : ''
   const goContact = () => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
+  const illus = { devImage, designImages, brandImages, brandName }
+
+  // Un clic sur un service de l'ouverture amène directement à sa feuille
+  const goTo = (i) => {
+    const stack = stackRef.current
+    if (!stack) return
+    const wide = window.matchMedia('(min-width: 821px)').matches
+    const panel = stack.querySelectorAll('.sx-panel')[i]
+    const top = wide
+      ? stack.getBoundingClientRect().top + window.scrollY + i * window.innerHeight
+      : panel.getBoundingClientRect().top + window.scrollY - 70
+    window.scrollTo({ top, behavior: 'smooth' })
+  }
 
   return (
-    <main className="pc-page sv-page">
-      {/* ---------- Titre de la page ---------- */}
-      <div className="pj-hero pc-hero">
+    <main className="pc-page sv-page sx">
+      {/* ---------- Ouverture ---------- */}
+      <section className="sx-open">
         <div className="design-motifs" aria-hidden="true">
           <i className="dm-r" />
           <i className="dm-l" />
         </div>
-        <section className="page-hero wrap">
-          <p className="eyebrow">Ce que je fais</p>
-          <h1 className="anton">
-            Mes <span className="rose">services</span>
+        <div className="sx-open-text">
+          <h1 className="anton sx-title">
+            <span>Mes</span>
+            <span className="rose">services</span>
           </h1>
           <p>
-            Du site web à l'identité visuelle, je t'aide à présenter ton activité de façon claire,
-            soignée et fidèle à ton image. Chaque projet est pensé sur mesure, avec une relation
-            directe et honnête.
+            Du site web à l'identité visuelle, je t'aide à présenter ton activité de façon claire, soignée et fidèle
+            à ton image. Chaque projet est pensé sur mesure, avec une relation directe et honnête.
           </p>
-        </section>
-      </div>
-
-      {/* ---------- Domaines : un grand bloc éditorial + une liste élégante ---------- */}
-      <section className="pc-dark sv-domains">
-        <div className="design-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
         </div>
-        <div className="wrap pc-inner">
-          <Reveal>
-            <div className="pj-head">
-              <span className="dev-eyebrow">Services</span>
-              <h2 className="pj-title">Quatre façons de donner vie à tes idées</h2>
-            </div>
-          </Reveal>
-
-          <ul className="sv-list">
-            {SERVICES.map((sv, i) => {
-              const isOpen = open === i
-              return (
-                <Reveal key={sv.key} as="li" delay={i * 0.06} className={`sv-item ${isOpen ? 'is-open' : ''}`}>
-                  <div className="sv-item-in" onMouseEnter={() => setOpen(i)}>
-                    <button
-                      type="button"
-                      className="sv-item-head"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpen(isOpen ? -1 : i)}
-                      onFocus={() => setOpen(i)}
-                    >
-                      <span className="sv-row-num">{String(i + 1).padStart(2, '0')}</span>
-                      <span className="sv-row-title">{sv.title}</span>
-                      <span className="sv-row-tag">{sv.tag}</span>
-                      <span className="sv-row-arrow" aria-hidden="true" />
-                    </button>
-                    <div className="sv-panel">
-                      <div className="sv-panel-clip">
-                        <div className="sv-feature">
-                          <div className="sv-feature-text">
-                            <p className="sv-lead">{sv.short}</p>
-                            <p className="sv-desc">{sv.description}</p>
-                            <ul className="sv-points">
-                              {sv.points.map((pt) => (
-                                <li key={pt}>{pt}</li>
-                              ))}
-                            </ul>
-                            <div className="sv-tools">
-                              {sv.tools.map((t) => (
-                                <span key={t}>{t}</span>
-                              ))}
-                            </div>
-                            {sv.to ? (
-                              <Link to={sv.to} className="sv-link" tabIndex={isOpen ? 0 : -1}>
-                                {sv.cta}
-                              </Link>
-                            ) : (
-                              <button type="button" className="sv-link" onClick={goContact} tabIndex={isOpen ? 0 : -1}>
-                                {sv.cta}
-                              </button>
-                            )}
-                          </div>
-                          <div className="sv-feature-visual" aria-hidden="true">
-                            <Illustration
-                              k={sv.key}
-                              devImage={devImage}
-                              designImages={designImages}
-                              brandImages={brandImages}
-                              brandName={brandName}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Reveal>
-              )
-            })}
-          </ul>
-        </div>
+        <ul className="sx-open-list" aria-label="Les services">
+          {SERVICES.map((sv, i) => (
+            <li key={sv.key} style={{ '--i': i }}>
+              <button type="button" onClick={() => goTo(i)}>
+                <span className="sx-ol-title">{sv.title}</span>
+                <span className="sx-ol-tag">{sv.tag}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* ---------- Méthode : fond clair, dégradé avant et après ---------- */}
-      <div className="pj-top pc-skills sv-steps-band" ref={stepsRef}>
-        <div className="dev-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
-        </div>
-        <SkyClouds targetRef={stepsRef} variant="dev-clouds" offset={['start end', 'start 15%']} />
-        <section className="wrap pc-inner">
-          <Reveal>
-            <div className="pj-head">
-              <span className="dev-eyebrow">Méthode</span>
-              <h2 className="pj-title">Comment je travaille</h2>
-            </div>
-          </Reveal>
-          <div className="sv-way" ref={wayRef}>
-            <svg className="sv-way-svg" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="svwg" x1="0" x2="1" y1="0" y2="0">
-                  <stop offset="0" stopColor="#7a1f2b" />
-                  <stop offset="0.55" stopColor="#d97a6c" />
-                  <stop offset="1" stopColor="#d4a24c" />
-                </linearGradient>
-              </defs>
-              <path className="sv-way-base" d="M0 30 L125 30 C250 -6 250 -6 375 30 C500 66 500 66 625 30 C750 -6 750 -6 875 30 L1000 30" vectorEffect="non-scaling-stroke" />
-              <path className="sv-way-line" d="M0 30 L125 30 C250 -6 250 -6 375 30 C500 66 500 66 625 30 C750 -6 750 -6 875 30 L1000 30" pathLength="1" style={{ strokeDashoffset: 1 - wayP }} vectorEffect="non-scaling-stroke" stroke="url(#svwg)" />
-            </svg>
-            {STEPS.map((st, i) => (
-              <Reveal key={st.title} delay={i * 0.08} as="div" className={`sv-way-step ${i % 2 ? 'is-down' : 'is-up'}${wayP >= (i + 0.35) / 4 ? ' is-lit' : ''}`}>
-                <article className="sv-way-card">
-                  <span className="sv-way-ghost" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="sv-way-icon" aria-hidden="true">{st.icon}</span>
-                  <span className="sv-way-tag">{st.tag}</span>
-                  <h3>{st.title}</h3>
-                  <p>{st.text}</p>
-                </article>
-                <span className="sv-way-stem" aria-hidden="true" />
-                <span className="sv-way-dot" aria-hidden="true" />
-              </Reveal>
-            ))}
-          </div>
-        </section>
-        <SkyClouds targetRef={stepsRef} variant="dev-clouds-b" offset={['end end', 'end 35%']} />
-      </div>
+      {/* ---------- Les services, en feuilles qui se superposent ---------- */}
+      <section className="sx-stack" ref={stackRef} aria-label="Détail des services">
+        {SERVICES.map((sv, i) => (
+          <ServicePanel key={sv.key} sv={sv} i={i} count={SERVICES.length} progress={stackP} illus={illus} goContact={goContact} />
+        ))}
+      </section>
+
+      <Method />
 
       <div className="cb-wrap" id="contact">
         <ContactBand />

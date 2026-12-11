@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import Reveal from '../components/Reveal'
 import StarSky from '../components/StarSky'
 import TypeIntro from '../components/TypeIntro'
 import { useWorkingDrawings } from '../lib/useWorkingDrawings'
@@ -12,6 +11,7 @@ import TravelSection from '../components/TravelSection'
 import UniverseOutro from '../components/UniverseOutro'
 import SpaceProgress from '../components/SpaceProgress'
 import StarTrail from '../components/StarTrail'
+import UniverseDive from '../components/UniverseDive'
 
 // Cartes qui défilent dans la section Mangas.
 // Pour mettre une vraie image : place-la dans "public/univers/" puis écris son chemin
@@ -20,10 +20,10 @@ const MANGAS = [
   { title: 'Naruto', image: '/univers/Naruto.jpg' },
   { title: 'Hunter x Hunter', image: '/univers/gon.jpg' },
   { title: 'Jujutsu Kaisen', image: '/univers/Gojo.jpg' },
-  { title: 'Attack of Titan', image: '/univers/rm.jpg' },
+  { title: 'Attack on Titan', image: '/univers/rm.jpg' },
   { title: 'Demon Slayer', image: '/univers/muzan.jpg' },
   { title: 'Black Clover', image: '/univers/clover.jpg' },
-  { title: 'Viland Saga', image: '/univers/saga.jpg' },
+  { title: 'Vinland Saga', image: '/univers/saga.jpg' },
   { title: 'Solo Leveling', image: '/univers/solo.jpg' },
   { title: 'Classroom of the Elite', image: '/univers/elite.jpg' },
 ]
@@ -48,38 +48,25 @@ export default function Universe() {
       <StarTrail />
       <SpaceProgress />
 
-      <section className="page-hero wrap universe-hero">
-        <span className="spark spark-1" aria-hidden="true" />
-        <span className="spark spark-2" aria-hidden="true" />
-        <span className="spark spark-3" aria-hidden="true" />
-        <span className="spark spark-4" aria-hidden="true" />
-        <p className="eyebrow">En dehors du code</p>
-        <h1 className="anton">
-          Mon <span className="rose">univers</span>
-        </h1>
-        <p>Tout ce qui m'inspire, m'amuse et me pousse à créer.</p>
-      </section>
+      <UniverseDive />
 
       <TypeIntro />
 
       <section className="playground wrap">
-        <Reveal>
-          <span className="playground-rule" aria-hidden="true">
-            <span className="spark" />
-          </span>
+        <div>
+          <span className="playground-rule" aria-hidden="true" />
           <h2 className="anton playground-title">
             Mon <span className="gold">terrain de jeu</span>
           </h2>
           <p className="playground-sub">
-            Là où je m'amuse, je m'inspire et je laisse ma créativité courir.
+            Mes passions, quand l'ordinateur est fermé. C'est là que je m'amuse, que je m'inspire
+            et que je laisse ma créativité courir.
           </p>
-          <span className="playground-arrow" aria-hidden="true">↓</span>
-        </Reveal>
+        </div>
       </section>
 
       <section className="manga-section">
         <div className="wrap manga-head">
-          <p className="eyebrow">Hobby n°1</p>
           <h2 className="anton">Mangas</h2>
           <p>
             Ma passion pour les mangas ne m'a jamais quittée. Leurs images, leurs émotions et leurs
@@ -97,7 +84,7 @@ export default function Universe() {
                 aria-hidden={i >= MANGAS.length}
               >
                 {m.image ? (
-                  <img src={m.image} alt={m.title || 'Manga'} loading="eager" />
+                  <img src={m.image} alt={m.title || 'Manga'} loading="lazy" decoding="async" />
                 ) : (
                   <span className="manga-card-empty">
                     <span className="spark spark-card" aria-hidden="true" />
@@ -111,11 +98,9 @@ export default function Universe() {
         </div>
       </section>
 
-      <Reveal as="section" className="sketch-section">
+      <section className="sketch-section">
         <div className="wrap sketch-head">
-          <p className="eyebrow">Hobby n°2</p>
           <h2 className="anton">Dessin</h2>
-          <span className="sketch-tag">✦ Sketchbook</span>
           <p>Je dessine par plaisir, pour explorer des idées, des formes et des personnages.</p>
         </div>
 
@@ -131,7 +116,8 @@ export default function Universe() {
                   <img
                     src={d.image}
                     alt={d.title || 'Dessin'}
-                    loading="eager"
+                    loading="lazy"
+                    decoding="async"
                     onError={() => onDrawingError(d.image)}
                   />
                 ) : (
@@ -146,19 +132,16 @@ export default function Universe() {
           </div>
         </div>
 
-        <p className="sketch-caption">Croquis, essais, idées</p>
-
         <div className="sketch-more">
           <p>Ce n'est qu'un aperçu : le reste de mon carnet est juste là, si tu as envie de feuilleter.</p>
           <Link to="/univers/dessins" className="sketch-more-btn">
-            Voir tous mes dessins →
+            Voir plus
           </Link>
         </div>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" className="reading-section">
+      <section className="reading-section">
         <div className="wrap reading-head">
-          <p className="eyebrow">Hobby n°3</p>
           <h2 className="anton">Lecture</h2>
           <p>Lire est pour moi une autre façon de voyager, d'apprendre et de m'évader.</p>
         </div>
@@ -168,13 +151,13 @@ export default function Universe() {
             <BookShelf
               key={shelf.name}
               name={shelf.name}
+              hint={shelf.hint}
               books={shelf.books}
               startAt={shelf.startAt || (i % 2 === 0 ? 'left' : 'right')}
             />
           ))}
         </div>
-      </Reveal>
-
+      </section>
 
       <HenneSection />
 

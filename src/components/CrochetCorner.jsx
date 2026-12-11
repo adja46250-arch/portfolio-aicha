@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import Reveal from './Reveal'
 import { OUVRAGES } from '../data/crochet'
 
 // Positions des mailles de la chaînette (elles apparaissent une à une)
@@ -115,9 +114,8 @@ export default function CrochetCorner() {
   }, [inView])
 
   return (
-    <Reveal as="section" className="cr-section">
+    <section className="cr-section">
       <div className="wrap cr-head">
-        <p className="eyebrow">Hobby n°5</p>
         <h2 className="anton">Crochet</h2>
         <p className="cr-tags">Fil, patience, création</p>
       </div>
@@ -211,6 +209,6 @@ export default function CrochetCorner() {
           précision, mais qui permet de transformer simplement un fil en quelque chose de concret.
         </p>
       </div>
-    </Reveal>
+    </section>
   )
 }

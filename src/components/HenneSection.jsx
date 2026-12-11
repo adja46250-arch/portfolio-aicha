@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import Reveal from './Reveal'
 import { CARDS } from '../data/henne'
 
 // Motifs de henné dessinés en traits fins (remplacés par tes photos dès que DESIGNS n'est plus vide)
@@ -91,13 +90,11 @@ export default function HenneSection() {
 
   // CARDS (data/henne.js) : mélange de motifs dessinés et de tes photos, dans l'ordre choisi.
   // Une carte photo sans image est ignorée (rien ne s'affiche tant que tu n'as pas la photo).
-  let motifCount = 0
   const cards = CARDS.map((c) => {
     if (c.motif) {
       const motif = MOTIFS.find((m) => m.key === c.motif)
       if (!motif) return null
-      motifCount += 1
-      return { motif, n: motifCount }
+      return { motif }
     }
     return c.image ? { image: c.image, title: c.title } : null
   }).filter(Boolean)
@@ -114,7 +111,7 @@ export default function HenneSection() {
     return () => io.disconnect()
   }, [])
 
-  // Boucle : dessin → pause → effacement → nouveau dessin
+  // Boucle : dessin, pause, effacement, puis nouveau dessin
   useEffect(() => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reduce) {
@@ -139,9 +136,8 @@ export default function HenneSection() {
   const inView = phase === 'draw' || phase === 'fade'
 
   return (
-    <Reveal as="section" className="ink-section">
+    <section className="ink-section">
       <div className="wrap ink-head">
-        <p className="eyebrow">Hobby n°4</p>
         <h2 className="anton">Henné</h2>
       </div>
 
@@ -158,10 +154,7 @@ export default function HenneSection() {
                 <svg viewBox="0 0 150 150" aria-hidden="true">
                   {c.motif.svg}
                 </svg>
-                <figcaption>
-                  <small>Motif {String(c.n).padStart(2, '0')}</small>
-                  {c.motif.name}
-                </figcaption>
+                <figcaption>{c.motif.name}</figcaption>
               </figure>
             ) : (
               <figure key={`p-${i}`} className="ink-card ink-card-photo">
@@ -175,6 +168,6 @@ export default function HenneSection() {
           )}
         </div>
       </div>
-    </Reveal>
+    </section>
   )
 }

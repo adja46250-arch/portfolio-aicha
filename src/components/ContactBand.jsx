@@ -1,4 +1,3 @@
-import Reveal from './Reveal'
 import { CONTACT, WHATSAPP_TEXT } from '../data/contact'
 
 // Affiche +225 07 07 07 07 07 à partir de 2250707070707
@@ -16,56 +15,68 @@ export default function ContactBand() {
   const waUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(WHATSAPP_TEXT)}`
 
   return (
-    <section className="cb">
+    <section className="cb cb2">
       <div className="cb-motifs is-tresse" aria-hidden="true">
         <i className="dm-r" />
         <i className="dm-l" />
       </div>
 
-      <Reveal className="cb-inner">
-        <h2 className="cb-title">
-          Un site, une application, une affiche ? <em>Parlons-en.</em>
+      <div className="cb2-inner">
+        <h2 className="cb2-title anton">
+          <span>Un site, une application,</span>
+          <span>une affiche ?</span>
+          <span className="cb-out">Parlons-en.</span>
         </h2>
 
-        <a className="cb-btn" href={waUrl} target="_blank" rel="noopener noreferrer">
+        <div className="cb2-side">
+          <p>
+            Racontez-moi votre idée, même si elle n'est pas encore très claire. On regarde
+            ensemble ce qu'on peut en faire.
+          </p>
+
+          <a className="cb-btn" href={waUrl} target="_blank" rel="noopener noreferrer">
             <span>Écrire sur WhatsApp</span>
           </a>
 
-        <div className="cb-info">
-          {whatsapp && (
-            <div>
-              <small>Appel &amp; WhatsApp</small>
-              <a href={waUrl} target="_blank" rel="noopener noreferrer">
-                {prettyPhone(whatsapp)}
-              </a>
-            </div>
-          )}
-          {email && (
-            <div>
-              <small>E-mail</small>
-              <a href={`mailto:${email}`}>{email}</a>
-            </div>
-          )}
-          {(linkedin || github) && (
-            <div>
-              <small>Réseaux</small>
-              <span className="cb-links">
-                {linkedin && (
-                  <a href={linkedin} target="_blank" rel="noopener noreferrer">
-                    LinkedIn
+          <dl className="cb2-info">
+            {whatsapp && (
+              <div>
+                <dt>Appel et WhatsApp</dt>
+                <dd>
+                  <a href={waUrl} target="_blank" rel="noopener noreferrer">
+                    {prettyPhone(whatsapp)}
                   </a>
-                )}
-                {github && (
-                  <a href={github} target="_blank" rel="noopener noreferrer">
-                    GitHub
-                  </a>
-                )}
-              </span>
-            </div>
-          )}
+                </dd>
+              </div>
+            )}
+            {email && (
+              <div>
+                <dt>E-mail</dt>
+                <dd>
+                  <a href={`mailto:${email}`}>{email}</a>
+                </dd>
+              </div>
+            )}
+            {(linkedin || github) && (
+              <div>
+                <dt>Réseaux</dt>
+                <dd className="cb2-links">
+                  {linkedin && (
+                    <a href={linkedin} target="_blank" rel="noopener noreferrer">
+                      LinkedIn
+                    </a>
+                  )}
+                  {github && (
+                    <a href={github} target="_blank" rel="noopener noreferrer">
+                      GitHub
+                    </a>
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
         </div>
-
-      </Reveal>
+      </div>
     </section>
   )
 }

@@ -6461,26 +6461,28 @@ body.is-universe footer.site {
   display: grid;
   gap: 4px;
   max-width: 100%;
-  padding: 14px 18px;
-  border: 1px solid rgba(233, 196, 106, 0.28);
-  border-radius: 16px;
-  background: rgba(40, 14, 22, 0.8);
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
   color: var(--cream);
   font: inherit;
   text-align: inherit;
   cursor: pointer;
   opacity: 0.45;
   transform: translateY(10px);
-  transition: opacity 0.6s ease, transform 0.6s ease, border-color 0.25s ease, background 0.25s ease;
+  transition: opacity 0.6s ease, transform 0.6s ease;
 }
 .thread-step.is-lit .thread-card {
   opacity: 1;
   transform: none;
 }
-.thread-card:hover,
-.thread-card:focus-visible {
-  border-color: var(--gold);
-  background: rgba(60, 20, 30, 0.95);
+.thread-card strong {
+  transition: color 0.25s ease;
+}
+.thread-card:hover strong,
+.thread-card:focus-visible strong {
+  color: var(--gold-soft);
 }
 .thread-num {
   font-family: 'Caveat', cursive;
@@ -6812,3 +6814,877 @@ body.is-universe footer.site {
 }
 
 
+
+/* =====================================================================
+   « Mon univers » : ouverture en plongée (UniverseDive.jsx)
+   ===================================================================== */
+.ud {
+  position: relative;
+  height: 560vh;
+}
+.ud-stage {
+  /* Le titre et sa phrase forment un bloc : on remonte le titre de la moitié de la phrase
+     pour que l'ensemble soit au centre de l'écran */
+  --lift: clamp(1.6rem, 2.6vw, 2.8rem);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.ud-warp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  /* le bas s'efface : les étoiles filantes se fondent dans la section suivante */
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+.ud-clouds {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent);
+}
+.ud-title {
+  position: relative;
+  top: calc(-1 * var(--lift));
+  z-index: 3;
+}
+.ud-title-text {
+  margin: 0;
+  font-size: clamp(3.6rem, 15vw, 14rem);
+  line-height: 0.9;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--cream);
+}
+.ud-sub {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  /* juste sous « Mon univers » (la moitié de la hauteur du titre + un petit espace) */
+  top: calc(50% - var(--lift) + max(1.65rem, min(6.75vw, 6.3rem)) + clamp(14px, 2vw, 28px));
+  margin: 0 auto;
+  padding: 0 20px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(0.95rem, 1.45vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #f7ece2;
+  /* halo sombre discret derrière les lettres : lisible même au-dessus des nuages */
+  text-shadow: 0 1px 2px rgba(7, 3, 10, 0.9), 0 0 18px rgba(7, 3, 10, 0.95), 0 0 40px rgba(7, 3, 10, 0.7);
+}
+.ud-static {
+  height: auto;
+}
+.ud-static .ud-stage {
+  position: relative;
+  height: auto;
+  padding: 18vh 0 10vh;
+  gap: 24px;
+}
+.ud-static .ud-sub {
+  position: static;
+}
+
+@media (max-width: 820px) {
+  .ud {
+    height: 400vh;
+  }
+  .ud-stage {
+    --lift: 3.4rem;
+  }
+  .ud-sub {
+    white-space: normal;
+    max-width: 30ch;
+  }
+}
+
+/* « Mon univers » : sur grand écran, le contenu prend presque toute la largeur
+   (petites marges qui suivent la taille de l'écran, du téléphone au grand écran) */
+.universe-page .wrap {
+  max-width: none;
+  padding-left: clamp(16px, 4.5vw, 96px);
+  padding-right: clamp(16px, 4.5vw, 96px);
+}
+
+/* =====================================================================
+   « Mon univers » : Voyage en carnet de route (TravelSection.jsx)
+   Ordinateur et tablette : la section reste fixée, les cartes défilent à l'horizontale.
+   Téléphone : on fait glisser le carnet avec le doigt.
+   ===================================================================== */
+.travel-section {
+  padding: clamp(40px, 6vw, 80px) 0;
+}
+.travel-section.is-pinned {
+  padding: 0;
+}
+.travel-section.is-pinned .tv-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 64px;
+}
+.tv-head {
+  padding: 0 clamp(16px, 4.5vw, 96px);
+}
+.tv-head h2 {
+  margin: 0 0 6px;
+}
+.tv-head p {
+  margin: 0;
+  max-width: 60ch;
+}
+.tv-track {
+  display: flex;
+  align-items: center;
+  gap: clamp(22px, 2.6vw, 52px);
+  width: max-content;
+  padding: clamp(26px, 5vh, 60px) clamp(16px, 4.5vw, 96px) clamp(40px, 8vh, 90px);
+  will-change: transform;
+}
+
+/* Ouverture de chaque pays : son nom en grand, son code en contour derrière */
+.tv-chapter {
+  position: relative;
+  flex: none;
+  width: clamp(280px, 28vw, 520px);
+  padding-right: clamp(10px, 2vw, 40px);
+}
+.tv-chapter-code {
+  position: absolute;
+  left: -0.06em;
+  top: 50%;
+  transform: translateY(-58%);
+  z-index: -1;
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(9rem, 19vw, 22rem);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(233, 196, 106, 0.22);
+  pointer-events: none;
+  user-select: none;
+}
+.tv-chapter h3 {
+  margin: 0;
+  font-family: 'Anton', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(2.8rem, 5.8vw, 6.8rem);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  color: var(--cream);
+}
+.tv-chapter p {
+  margin: 16px 0 0;
+  max-width: 30ch;
+  color: rgba(247, 236, 226, 0.75);
+  font-size: clamp(0.98rem, 1.1vw, 1.15rem);
+  line-height: 1.6;
+}
+
+/* Cartes : grandes, en quinconce */
+.tv-slot {
+  flex: none;
+  width: min(22vw, 42vh, 380px);
+  transform: translateY(-3vh);
+}
+.tv-slot.is-low {
+  transform: translateY(5vh);
+}
+.tv-slot .tv-city {
+  font-size: clamp(1.3rem, 2vw, 2rem);
+}
+
+/* Ligne de vol entre les deux pays */
+.tv-flight {
+  position: relative;
+  flex: none;
+  width: clamp(180px, 16vw, 320px);
+  height: 34vh;
+}
+.tv-flight svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tv-flight path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}
+.tv-plane {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, -50%) rotate(90deg);
+  color: var(--gold-soft);
+  filter: drop-shadow(0 0 8px rgba(233, 196, 106, 0.6));
+}
+.tv-plane svg {
+  display: block;
+  position: static;
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
+/* Téléphone : carnet qu'on fait glisser */
+@media (max-width: 820px) {
+  .tv-track {
+    width: auto;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 16px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-top: 30px;
+    padding-bottom: 50px;
+  }
+  .tv-track::-webkit-scrollbar {
+    display: none;
+  }
+  .tv-chapter {
+    width: 74vw;
+    scroll-snap-align: start;
+  }
+  .tv-chapter h3 {
+    font-size: clamp(2.6rem, 13vw, 4rem);
+  }
+  .tv-chapter-code {
+    font-size: 9rem;
+  }
+  .tv-slot {
+    width: 62vw;
+    scroll-snap-align: start;
+    transform: translateY(-10px);
+  }
+  .tv-slot.is-low {
+    transform: translateY(18px);
+  }
+  .tv-flight {
+    width: 34vw;
+    height: 180px;
+  }
+}
+
+/* =====================================================================
+   « Mon univers » : conclusion en constellation (UniverseOutro.jsx)
+   ===================================================================== */
+.outro-section {
+  padding-top: 0;
+}
+.cs {
+  position: relative;
+  height: 330vh;
+}
+.cs-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 84px clamp(16px, 4.5vw, 96px) clamp(18px, 4vh, 40px);
+  overflow: hidden;
+}
+.cs-head h2 {
+  margin: 0;
+  font-size: clamp(2.2rem, 5.4vw, 5.6rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--cream);
+}
+.cs-head h2 .gold {
+  background: linear-gradient(90deg, var(--gold-soft), var(--rose));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cs-head p {
+  margin: 12px 0 0;
+  max-width: 52ch;
+  color: rgba(247, 236, 226, 0.75);
+  line-height: 1.6;
+}
+.cs-sky {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: clamp(8px, 2vh, 20px);
+}
+.cs-lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.cs-line-base {
+  stroke: rgba(233, 196, 106, 0.16);
+  stroke-width: 1;
+  stroke-dasharray: 2 8;
+}
+.cs-line {
+  fill: none;
+  stroke: var(--gold-soft);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 6px rgba(233, 196, 106, 0.7));
+}
+
+/* Étoiles */
+.cs-star {
+  position: absolute;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cs-dot {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(247, 236, 226, 0.25);
+  box-shadow: 0 0 0 1px rgba(247, 236, 226, 0.25);
+  transition: background 0.5s ease, box-shadow 0.5s ease, transform 0.5s ease;
+}
+.cs-dot::before,
+.cs-dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: var(--gold-soft);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.cs-dot::before {
+  width: 46px;
+  height: 1px;
+  margin: 0 0 0 -23px;
+}
+.cs-dot::after {
+  width: 1px;
+  height: 46px;
+  margin: -23px 0 0 0;
+}
+.cs-star.is-lit .cs-dot {
+  background: #fff6dc;
+  box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.25), 0 0 24px 6px rgba(233, 196, 106, 0.55);
+}
+.cs-star.is-active .cs-dot {
+  transform: scale(1.25);
+}
+.cs-star.is-active .cs-dot::before,
+.cs-star.is-active .cs-dot::after {
+  opacity: 0.8;
+}
+
+/* Nom et apport de chaque passion, posés à côté de l'étoile */
+.cs-label {
+  position: absolute;
+  left: 0;
+  top: 26px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 22ch;
+  text-align: center;
+  opacity: 0.25;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.cs-star.is-above .cs-label {
+  top: auto;
+  bottom: 26px;
+}
+.cs-label strong {
+  font-family: 'Anton', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: clamp(1.2rem, 2vw, 2.1rem);
+  line-height: 1;
+  color: var(--cream);
+}
+.cs-label > span {
+  font-size: clamp(0.82rem, 0.95vw, 1rem);
+  line-height: 1.45;
+  color: rgba(247, 236, 226, 0.7);
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.6s ease, opacity 0.6s ease;
+}
+.cs-star.is-lit .cs-label {
+  opacity: 0.85;
+}
+.cs-star.is-active .cs-label {
+  opacity: 1;
+}
+.cs-star.is-active .cs-label strong {
+  background: linear-gradient(90deg, var(--gold-soft), var(--rose));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cs-star.is-active .cs-label > span,
+.cs-star.is-lit:hover .cs-label > span,
+.cs-star:focus-visible .cs-label > span {
+  max-height: 4em;
+  opacity: 1;
+}
+.cs-star:focus-visible .cs-dot {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+/* Étoile finale */
+.cs-end {
+  cursor: default;
+}
+.cs-end .cs-dot {
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+}
+.cs-end-text {
+  position: absolute;
+  left: 0;
+  bottom: 30px;
+  transform: translate(-50%, 10px);
+  width: max-content;
+  max-width: 80vw;
+  margin: 0;
+  font-size: clamp(1rem, 1.5vw, 1.4rem);
+  font-weight: 500;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.cs-end.is-lit .cs-end-text {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Téléphone : constellation en hauteur, textes à côté des étoiles */
+@media (max-width: 820px) {
+  .cs {
+    height: 300vh;
+  }
+  .cs-stage {
+    padding-top: 76px;
+  }
+  .cs-label {
+    left: 22px;
+    top: -10px;
+    transform: none;
+    justify-items: start;
+    text-align: left;
+    max-width: 44vw;
+  }
+  .cs-star.is-left .cs-label {
+    left: auto;
+    right: 22px;
+    justify-items: end;
+    text-align: right;
+  }
+  .cs-label strong {
+    font-size: 1.25rem;
+  }
+  .cs-end-text {
+    bottom: 26px;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs {
+    height: auto;
+  }
+  .cs-stage {
+    position: relative;
+    height: 100vh;
+  }
+}
+
+/* « Et ce n'est pas tout » : grand texte en contour, étiquettes suspendues devant */
+.oc.wrap {
+  position: relative;
+  margin-top: clamp(30px, 6vh, 70px);
+  text-align: center;
+}
+.oc.wrap .oc-giant {
+  margin: 0;
+  font-family: 'Anton', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(3rem, 10.5vw, 13rem);
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(233, 196, 106, 0.55);
+  white-space: nowrap;
+}
+.oc.wrap .oc-text {
+  max-width: 44ch;
+  margin: 18px auto 0;
+  color: rgba(247, 236, 226, 0.78);
+  line-height: 1.65;
+}
+.oc.wrap .oc-line {
+  width: 100%;
+  max-width: none;
+  height: 380px;
+  margin-top: clamp(20px, 4vh, 40px);
+}
+.oc.wrap .oc-hang {
+  width: min(26%, 320px);
+}
+.oc.wrap .oc-hang-1 { left: 18%; }
+.oc.wrap .oc-hang-3 { left: 82%; }
+.oc.wrap .oc-tag strong {
+  font-size: clamp(1.4rem, 1.8vw, 1.9rem);
+}
+@media (max-width: 820px) {
+  .oc.wrap .oc-giant {
+    white-space: normal;
+    font-size: clamp(2.8rem, 15vw, 5rem);
+  }
+  .oc.wrap .oc-line {
+    height: auto;
+  }
+  .oc.wrap .oc-hang {
+    width: min(100%, 340px);
+  }
+}
+
+/* =====================================================================
+   Galerie « Mes dessins » en version cinéma (DrawingGallery.jsx)
+   ===================================================================== */
+/* 1. Ouverture */
+.dgx-open {
+  position: relative;
+  height: 280vh;
+}
+.dgx-open-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.dgx-scatter {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  padding: 6px;
+  background: #f6efe4;
+  border-radius: 4px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+  will-change: transform, opacity;
+}
+.dgx-scatter img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+.dgx-cover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(22vw, 34vh);
+  aspect-ratio: 3 / 4;
+  margin: calc(min(22vw, 34vh) * -2 / 3) 0 0 calc(min(22vw, 34vh) / -2);
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+  will-change: transform;
+}
+.dgx-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dgx-cover-dim {
+  position: absolute;
+  inset: 0;
+  background: #07030a;
+}
+.dgx-open-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+.dgx-title {
+  margin: 0;
+  font-size: clamp(3.4rem, 12vw, 12rem);
+  line-height: 0.9;
+  color: var(--cream);
+  text-shadow: 0 10px 50px rgba(7, 3, 10, 0.85);
+}
+.dgx-sub {
+  margin: 0;
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  font-weight: 500;
+  color: #f7ece2;
+  text-shadow: 0 1px 2px rgba(7, 3, 10, 0.9), 0 0 18px rgba(7, 3, 10, 0.95);
+}
+.dgx-open-static {
+  height: auto;
+  padding: 20vh 0 8vh;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+/* 2. Le mur */
+.dgx-wall {
+  position: relative;
+  z-index: 1;
+  margin-top: -6vh;
+  padding-top: 10vh;
+  padding-bottom: 14vh;
+  overflow: hidden;
+}
+.dgx-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 26px);
+  align-items: start;
+}
+.dgx-col {
+  display: grid;
+  gap: clamp(12px, 1.6vw, 26px);
+  will-change: transform;
+}
+.dgx-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #120810;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  cursor: zoom-in;
+}
+.dgx-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+  filter: saturate(0.85) brightness(0.92);
+}
+.dgx-item-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 14px 12px;
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cream);
+  background: linear-gradient(to top, rgba(7, 3, 10, 0.85), transparent);
+}
+@media (hover: hover) {
+  .dgx-item:hover img {
+    transform: scale(1.06);
+    filter: none;
+  }
+}
+.dgx-item:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.dgx-back {
+  position: relative;
+  z-index: 1;
+  padding: 0 0 12vh;
+  text-align: center;
+}
+
+/* 3. La visionneuse */
+.dgx-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 70px 16px 96px;
+  background: rgba(4, 2, 6, 0.96);
+  cursor: zoom-out;
+  touch-action: pan-y;
+}
+.dgx-viewer-img {
+  max-width: min(94vw, 1300px);
+  max-height: calc(100svh - 180px);
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.8);
+  cursor: default;
+  user-select: none;
+}
+.dgx-viewer-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  cursor: default;
+}
+.dgx-count {
+  display: grid;
+  justify-items: center;
+  min-width: 90px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  color: rgba(247, 236, 226, 0.85);
+}
+.dgx-count em {
+  font-style: normal;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+  color: var(--gold-soft);
+}
+.dgx-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(233, 196, 106, 0.45);
+  border-radius: 50%;
+  background: rgba(20, 8, 14, 0.8);
+  color: var(--cream);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+@media (max-width: 820px) {
+  .dgx-open {
+    height: 220vh;
+  }
+  .dgx-cover {
+    width: 46vw;
+    margin: calc(46vw * -2 / 3) 0 0 -23vw;
+  }
+  .dgx-scatter {
+    width: 26vw !important;
+  }
+}
+
+/* Lecture : la petite phrase qui explique chaque étagère */
+.shelf-hint {
+  margin: -6px 0 16px;
+  max-width: 60ch;
+  font-size: clamp(0.9rem, 1vw, 1rem);
+  line-height: 1.55;
+  color: rgba(247, 236, 226, 0.7);
+}
+
+/* « Et ce n'est pas tout » : étiquettes au style de la page (verre sombre, liseré doré).
+   Le liseré est une couche dorée découpée, la couche sombre est posée dessus à 1 px du bord. */
+.oc.wrap .oc-tag {
+  isolation: isolate;
+  padding: 48px 24px 28px;
+  color: var(--cream);
+  background: linear-gradient(160deg, rgba(246, 221, 155, 0.75), rgba(242, 165, 142, 0.35) 55%, rgba(233, 196, 106, 0.6));
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55), 0 0 40px rgba(233, 196, 106, 0.08);
+}
+.oc.wrap .oc-tag::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  clip-path: polygon(14% 0, 86% 0, 100% 9%, 100% 100%, 0 100%, 0 9%);
+  border-radius: 5px 5px 21px 21px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(233, 196, 106, 0.16), transparent 60%),
+    linear-gradient(180deg, #1c0c16, #0d0610);
+}
+.oc.wrap .oc-tag strong {
+  background: linear-gradient(90deg, var(--gold-soft), var(--rose));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.oc.wrap .oc-tag > span:last-child {
+  color: rgba(247, 236, 226, 0.78);
+}
+.oc.wrap .oc-hole {
+  background: #07030a;
+  box-shadow: inset 0 0 0 2px var(--gold), 0 0 10px rgba(233, 196, 106, 0.45);
+}
+/* La surprise : même étiquette, mais un grand point d'interrogation en filigrane */
+.oc.wrap .oc-hang.is-secret .oc-tag {
+  background: linear-gradient(160deg, rgba(242, 165, 142, 0.9), rgba(233, 196, 106, 0.8));
+}
+.oc.wrap .oc-hang.is-secret .oc-tag::after {
+  content: '?';
+  position: absolute;
+  right: 14px;
+  bottom: -18px;
+  z-index: -1;
+  font-family: 'Anton', sans-serif;
+  font-size: 7rem;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(242, 165, 142, 0.35);
+  pointer-events: none;
+}
+.oc.wrap .oc-hang.is-secret .oc-tag strong {
+  background: linear-gradient(90deg, var(--rose), var(--gold-soft));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.oc.wrap .oc-hang.is-secret .oc-tag > span:last-child {
+  color: rgba(247, 236, 226, 0.78);
+}
+.oc.wrap .oc-hang.is-secret .oc-hole {
+  background: #07030a;
+}

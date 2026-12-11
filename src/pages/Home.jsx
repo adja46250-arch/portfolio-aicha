@@ -1,46 +1,15 @@
 import { Link } from 'react-router-dom'
-import { useRef, useState, useEffect } from 'react'
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
+import { useRef, useState, useEffect, useLayoutEffect } from 'react'
+import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion } from 'framer-motion'
 import { useProjects } from '../lib/useProjects'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
-import Reveal from '../components/Reveal'
 import { SocialIcons } from '../components/SocialIcons'
 import Marquee from '../components/Marquee'
-import ProjectShots from '../components/ProjectShots'
+import ProjectMedia, { shotsOf } from '../components/ProjectMedia'
+import { Viewer } from '../components/MediaWall'
 import Testimonials from '../components/Testimonials'
 import ContactBand from '../components/ContactBand'
 
-// Quelques étoiles dorées qui scintillent doucement le long de la page (positions fixes, générées une fois)
-const SPARKLES = (() => {
-  let seed = 7
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280)
-  return Array.from({ length: 28 }, (_, i) => ({
-    left: 4 + rnd() * 92,
-    top: 3 + (i / 28) * 94 + rnd() * 3,
-    size: 0.8 + rnd() * 1.0,
-    delay: -rnd() * 6,
-    dur: 3.5 + rnd() * 4,
-    kind: i % 5 === 0 ? 'red' : 'gold',
-  }))
-})()
-
-function Sparkles() {
-  return (
-    <div className="sparkles" aria-hidden="true">
-      {SPARKLES.map((st, i) => (
-        <i
-          key={i}
-          className={`sparkle sparkle-${st.kind}`}
-          style={{ left: `${st.left}%`, top: `${st.top}%`, fontSize: `${st.size}rem`, animationDelay: `${st.delay}s`, animationDuration: `${st.dur}s` }}
-        >
-          ✦
-        </i>
-      ))}
-    </div>
-  )
-}
-
-// Nom géant en filigrane derrière la photo : s'écrit lettre par lettre, curseur qui clignote
 // ⚠️ Tes liens (section « À propos ») — un lien vide = le bouton n'apparaît pas
 const LINKEDIN_URL = 'https://www.linkedin.com/in/adja-a%C3%AFcha-diarra-b68701386/'
 const GITHUB_URL = 'https://github.com/adja46250-arch'
@@ -65,6 +34,7 @@ function ApClouds({ targetRef, variant = '', offset = ['start end', 'start 25%']
   )
 }
 
+// Nom géant en filigrane derrière la photo : s'écrit lettre par lettre, curseur qui clignote
 const WM_LINES = ['ADJA AÏCHA', 'DIARRA']
 
 function HeroWatermark() {
@@ -131,18 +101,240 @@ function HeroWatermark() {
   )
 }
 
+// Phrase de présentation : chaque mot passe du contour au plein au fil du défilement
+const STATEMENT = [
+  ['Je'], ['donne'], ['vie'], ['à'], ['vos'], ['idées,'], ['en'], ['code', 'rose'], ['et'], ['en'], ['images.', 'rose'],
+]
+
+function FillWord({ word, tone, progress, from, to }) {
+  const clip = useTransform(progress, [from, to], ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'])
+  return (
+    <span className={`hm-w${tone ? ` is-${tone}` : ''}`}>
+      <span className="hm-w-ghost" aria-hidden="true">{word}</span>
+      <motion.span className="hm-w-fill" style={{ clipPath: clip }}>{word}</motion.span>
+    </span>
+  )
+}
+
+function Statement() {
+  const ref = useRef(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 88%', 'end 42%'] })
+  const n = STATEMENT.length
+  return (
+    <h2 className="hm-statement anton" ref={ref} aria-label="Je donne vie à vos idées, en code et en images.">
+      {STATEMENT.map(([w, tone], i) => (
+        <FillWord key={i} word={w} tone={tone} progress={scrollYProgress} from={i / n} to={(i + 1) / n} />
+      ))}
+    </h2>
+  )
+}
+
+// À propos : photo encadrée, prénom géant en contour qui glisse derrière
+function About({ photo }) {
+  const ref = useRef(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
+  const nameX = useTransform(scrollYProgress, [0, 1], ['8%', '-22%'])
+  const imgY = useTransform(scrollYProgress, [0, 1], ['-6%', '6%'])
+
+  return (
+    <section className="ap hm-about" ref={ref}>
+      <ApClouds targetRef={ref} />
+      <div className="ap-motifs" aria-hidden="true" />
+      <motion.div className="hm-ab-name anton" aria-hidden="true" style={{ x: nameX }}>
+        Aïcha Diarra
+      </motion.div>
+
+      <div className="hm-ab-inner">
+        <figure className="hm-ab-photo">
+          <div className="hm-ab-frame">
+            {photo && <motion.img src={photo} alt="Adja Aïcha Diarra" style={{ y: imgY }} />}
+          </div>
+          <figcaption>Créer, apprendre, innover.</figcaption>
+        </figure>
+
+        <div className="hm-ab-text">
+          <Statement />
+
+          <p>
+            Je suis Adja Aïcha Diarra, développeuse web full stack, passionnée par la technologie,
+            le design et la création digitale. Formée en sciences informatiques, j'aime transformer
+            des idées et des besoins concrets en solutions numériques modernes, utiles et intuitives.
+          </p>
+          <p>
+            Curieuse et créative, je continue de faire grandir mes compétences en développement
+            web, en conception d'interfaces et en gestion de bases de données.
+          </p>
+
+          <dl className="hm-ab-facts">
+            <div>
+              <dt>Basée en</dt>
+              <dd>Côte d'Ivoire</dd>
+            </div>
+            <div>
+              <dt>Formation</dt>
+              <dd>Licence en sciences informatiques</dd>
+            </div>
+          </dl>
+
+          <div className="hm-ab-links">
+            {LINKEDIN_URL && (
+              <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+                {SocialIcons.linkedin}
+                <span>LinkedIn</span>
+              </a>
+            )}
+            {GITHUB_URL && (
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                {SocialIcons.github}
+                <span>GitHub</span>
+              </a>
+            )}
+            {EMAIL && (
+              <a href={`mailto:${EMAIL}`}>
+                {SocialIcons.email}
+                <span>{EMAIL}</span>
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// Projets développement : la page se fige et les projets défilent à l'horizontale (ordinateur).
+// Sur téléphone et tablette en portrait, ils s'empilent simplement.
+function DevRail({ projects }) {
+  const section = useRef(null)
+  const track = useRef(null)
+  const [dist, setDist] = useState(0)
+  const reduce = useReducedMotion()
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const t = track.current
+      if (!t) return
+      const wide = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches
+      setDist(wide && !reduce ? Math.max(0, t.scrollWidth - window.innerWidth) : 0)
+    }
+    measure()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    ro?.observe(track.current)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [reduce, projects.length])
+
+  const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end end'] })
+  const x = useTransform(scrollYProgress, (v) => -Math.min(1, Math.max(0, (v - 0.05) / 0.9)) * dist)
+  const bar = useTransform(scrollYProgress, [0.05, 0.95], [0, 1])
+
+  return (
+    <section
+      className={`hm-dev${dist ? ' is-pinned' : ''}`}
+      ref={section}
+      style={dist ? { height: `calc(100vh + ${dist}px)` } : undefined}
+    >
+      <div className="design-motifs" aria-hidden="true">
+        <i className="dm-r" />
+        <i className="dm-l" />
+      </div>
+      <div className="hm-dev-stage">
+        <motion.div className="hm-dev-track" ref={track} style={dist ? { x } : undefined}>
+          <div className="hm-dev-intro">
+            <h2 className="anton">
+              <span>Projets</span>
+              <span className="hm-out">développement</span>
+            </h2>
+            <p>
+              Des applications web complètes, de la première maquette à la mise en ligne :
+              l'interface, la base de données et la logique, pensées pour servir au quotidien.
+            </p>
+            <Link to="/projets" className="pw-btn pw-btn-line">
+              Voir tous les projets
+            </Link>
+          </div>
+
+          {projects.map((p) => (
+            <article className="hm-dp" key={p.id}>
+              <Link to={`/projets/${p.id}`} className="hm-dp-media" aria-label={`Voir le projet ${p.title}`}>
+                <ProjectMedia project={p} />
+              </Link>
+              <div className="hm-dp-body">
+                <h3 className="anton">{p.title}</h3>
+                <div className="hm-dp-side">
+                  {p.description && <p>{p.description}</p>}
+                  {p.stack?.length > 0 && <span className="hm-dp-stack">{p.stack.join(', ')}</span>}
+                  <div className="hm-dp-links">
+                    <Link to={`/projets/${p.id}`} className="pw-btn">
+                      Voir le projet
+                    </Link>
+                    {p.link && (
+                      <a href={p.link} className="pw-btn pw-btn-line" target="_blank" rel="noreferrer">
+                        Site en ligne
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </motion.div>
+        {dist > 0 && (
+          <div className="hm-dev-bar" aria-hidden="true">
+            <motion.i style={{ scaleX: bar }} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+// Carrousel d'affiches : glisser, flèches du clavier, clic sur l'affiche du centre pour l'ouvrir en grand
 function PosterCoverflow({ items }) {
   const [index, setIndex] = useState(0)
+  const [open, setOpen] = useState(null)
+  const [step, setStep] = useState(280)
+  const startX = useRef(null)
+
+  useEffect(() => {
+    const fit = () => setStep(Math.round(Math.min(300, Math.max(120, window.innerWidth * 0.2))))
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
 
   if (!items.length) return null
 
-  function go(step) {
-    setIndex((i) => (i + step + items.length) % items.length)
+  function go(s) {
+    setIndex((i) => (i + s + items.length) % items.length)
   }
 
+  const viewerItems = items.map((p) => ({ id: p.id, image: shotsOf(p)[0], title: p.title })).filter((d) => d.image)
+  const current = items[index]
+
   return (
-    <div className="coverflow">
-      <div className="coverflow-track">
+    <div
+      className="coverflow hm-cover"
+      tabIndex={0}
+      aria-label="Affiches, utilise les flèches pour naviguer"
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') go(1)
+        if (e.key === 'ArrowLeft') go(-1)
+      }}
+    >
+      <div
+        className="coverflow-track"
+        onPointerDown={(e) => (startX.current = e.clientX)}
+        onPointerUp={(e) => {
+          if (startX.current === null) return
+          const dx = e.clientX - startX.current
+          startX.current = null
+          if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)
+        }}
+      >
         {items.map((item, i) => {
           let offset = i - index
           if (offset > items.length / 2) offset -= items.length
@@ -155,16 +347,21 @@ function PosterCoverflow({ items }) {
               key={item.id}
               className={`coverflow-item ${isActive ? 'is-active' : ''}`}
               animate={{
-                x: offset * 280,
+                x: offset * step,
+                rotateY: offset * -18,
                 scale: isActive ? 1 : 0.82 - Math.abs(offset) * 0.06,
                 opacity: 1 - Math.abs(offset) * 0.3,
                 zIndex: 10 - Math.abs(offset),
               }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              onClick={() => !isActive && setIndex(i)}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => {
+                if (!isActive) return setIndex(i)
+                const k = viewerItems.findIndex((d) => d.id === item.id)
+                if (k >= 0) setOpen(k)
+              }}
             >
               {item.image ? (
-                <img src={item.image} alt={item.title} />
+                <img src={item.image} alt={item.title} draggable="false" />
               ) : (
                 <span className="hero-photo-placeholder">Affiche à venir</span>
               )}
@@ -174,38 +371,73 @@ function PosterCoverflow({ items }) {
       </div>
 
       <div className="coverflow-nav">
-        <button
-          className="book-nav"
-          onClick={() => go(-1)}
-          aria-label="Affiche précédente"
-          disabled={items.length < 2}
-        >
+        <button className="book-nav" onClick={() => go(-1)} aria-label="Affiche précédente" disabled={items.length < 2}>
           ‹
         </button>
-        <button
-          className="book-nav"
-          onClick={() => go(1)}
-          aria-label="Affiche suivante"
-          disabled={items.length < 2}
-        >
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={current?.id}
+            className="hm-cover-title"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3 }}
+          >
+            {current?.title}
+          </motion.span>
+        </AnimatePresence>
+        <button className="book-nav" onClick={() => go(1)} aria-label="Affiche suivante" disabled={items.length < 2}>
           ›
         </button>
       </div>
+
+      <AnimatePresence>
+        {open !== null && viewerItems[open] && <Viewer items={viewerItems} index={open} setIndex={setOpen} />}
+      </AnimatePresence>
     </div>
+  )
+}
+
+// Infographie : grand mot en contour qui traverse l'écran derrière les affiches
+function DesignBand({ items }) {
+  const ref = useRef(null)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
+  const wordX = useTransform(scrollYProgress, [0, 1], ['18%', '-38%'])
+  return (
+    <section className="hm-design" ref={ref}>
+      <div className="design-motifs is-formes" aria-hidden="true">
+        <i className="dm-r" />
+        <i className="dm-l" />
+      </div>
+      <div className="hm-design-head">
+        <h2 className="anton">
+          <span>Projets</span>
+          <span className="hm-out">infographie</span>
+        </h2>
+        <div className="hm-design-side">
+          <p>
+            Affiches, identités visuelles et illustrations : je donne une forme à vos idées, avec des
+            couleurs, des lettres et des images qui se remarquent.
+          </p>
+          <Link to="/projets/galerie" className="pw-btn pw-btn-line">
+            Voir toute la galerie
+          </Link>
+        </div>
+      </div>
+      <div className="hm-design-stage">
+        <motion.span className="hm-design-word anton" aria-hidden="true" style={{ x: wordX }}>
+          Affiches
+        </motion.span>
+        <PosterCoverflow items={items} />
+      </div>
+    </section>
   )
 }
 
 export default function Home() {
   const { projects } = useProjects()
-  const featured = projects.slice(0, 5)
   const devFeatured = projects.filter((p) => p.category === 'dev').slice(0, 4)
   const designFeatured = projects.filter((p) => p.category === 'design')
-
-  function handleSpotlight(e) {
-    const rect = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`)
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`)
-  }
 
   const [heroPhoto, setHeroPhoto] = useState('')
 
@@ -235,9 +467,6 @@ export default function Home() {
       })
   }, [])
 
-  const apRef = useRef(null)
-  const devRef = useRef(null)
-  const statsRef = useRef(null)
   const heroRef = useRef(null)
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -256,6 +485,26 @@ export default function Home() {
   const glowY = useTransform(scrollYProgress, [0, 1], [0, 70])
   const glowScale = useTransform(scrollYProgress, [0, 1], [1, 1.15])
 
+  // Ta photo reste affichée. Autour du curseur (environ 1 cm), la loupe montre la version voilée.
+  // Clic maintenu (ou doigt posé) : la loupe s'ouvre sur toute la photo.
+  const revealRef = useRef(null)
+  const veilRef = useRef(null)
+  function moveLens(e) {
+    const el = revealRef.current
+    const veil = veilRef.current
+    if (!el || !veil) return
+    const r = veil.getBoundingClientRect()
+    const k = veil.offsetWidth / r.width || 1
+    el.style.setProperty('--lx', `${(e.clientX - r.left) * k}px`)
+    el.style.setProperty('--ly', `${(e.clientY - r.top) * k}px`)
+  }
+  function lens(state) {
+    const el = revealRef.current
+    if (!el) return
+    el.classList.toggle('is-lens', state !== 'off')
+    el.classList.toggle('is-open', state === 'open')
+  }
+
   const NAME_PART_1 = 'Adja  Aïcha'
   const NAME_PART_2 = '  Diarra'
   const fullName = NAME_PART_1 + NAME_PART_2
@@ -271,7 +520,6 @@ export default function Home() {
 
   return (
     <main className="home-main">
-      <Sparkles />
       <div className="hero-v2-wrap" ref={heroRef}>
         <section className="hero-v2 hero-v2-sticky">
           <motion.div className="hero-bg-glow" style={{ y: glowY, scale: glowScale }} />
@@ -307,10 +555,31 @@ export default function Home() {
 
           <div className="hero-photo-wrap">
             <motion.div
+              ref={revealRef}
+              className="hero-reveal"
               style={{ opacity: photoOpacity, rotate: photoRotate, scale: photoScale, y: photoY }}
             >
               {heroPhoto ? (
-                <img src={heroPhoto} alt="Aïcha" className="hero-photo" />
+                <div
+                  className="hero-duo"
+                  onPointerEnter={(e) => {
+                    moveLens(e)
+                    lens('on')
+                  }}
+                  onPointerMove={moveLens}
+                  onPointerLeave={() => lens('off')}
+                  onPointerDown={(e) => {
+                    moveLens(e)
+                    lens('open')
+                  }}
+                  onPointerUp={(e) => lens(e.pointerType === 'mouse' ? 'on' : 'off')}
+                  onPointerCancel={() => lens('off')}
+                >
+                  <img src={heroPhoto} alt="Aïcha" className="hero-photo" draggable="false" />
+                  <span className="hero-veil-wrap" aria-hidden="true">
+                    <img ref={veilRef} src="/hero-voile.webp" alt="" className="hero-veiled" draggable="false" />
+                  </span>
+                </div>
               ) : (
                 <span className="hero-photo-placeholder">
   
@@ -321,16 +590,20 @@ export default function Home() {
 
           <div className="hero-columns wrap">
             <motion.div className="hero-col left" style={{ opacity: leftOpacity, x: leftX }}>
-              <span className="hero-label">Développeuse full-stack</span>
-              <p className="script">Des idées qui codent.</p>
+              <span className="hero-label hl">
+                <span className="hl-line"><span style={{ '--d': '1.05s' }}>Développeuse</span></span>
+                <span className="hl-line hl-out"><span style={{ '--d': '1.18s' }}>full-stack</span></span>
+              </span>
+              <i className="hl-rule" aria-hidden="true" />
+              <p className="script hl-fade">Des idées qui codent.</p>
             </motion.div>
 
             <motion.div className="hero-col right" style={{ opacity: rightOpacity, x: rightX }}>
-              <span className="hero-label">Infographe</span>
-              <p className="hero-copy-text">
-                Je construis des produits web et je conçois des identités pour des marques qui
-                veulent être comprises d'un coup d'œil.
-              </p>
+              <span className="hero-label hl">
+                <span className="hl-line"><span style={{ '--d': '1.18s' }}>Infographe</span></span>
+              </span>
+              <i className="hl-rule" aria-hidden="true" />
+              <p className="script hl-fade">Des visuels qui parlent.</p>
             </motion.div>
           </div>
         </section>
@@ -338,200 +611,18 @@ export default function Home() {
 
       <Marquee items={['Développement web', 'Infographie', 'Identité de marque', 'Direction artistique']} />
 
-      <section className="ap" ref={apRef}>
-        <ApClouds targetRef={apRef} />
-        <div className="ap-motifs" aria-hidden="true" />
-        <div className="ap-inner wrap">
-          <Reveal className="ap-photo">
-            <div className="ap-insta">
-              <div className="ap-insta-head">
-                <span className="ap-insta-avatar">A</span>
-                <span>Adja Aïcha</span>
-                <span className="ap-insta-dots">•••</span>
-              </div>
-              <div className="ap-insta-window">
-                {aboutPhoto && <img src={aboutPhoto} alt="Adja Aïcha Diarra" />}
-              </div>
-              <div className="ap-insta-foot">
-                <div className="ap-insta-icons">
-                  <svg className="heart" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.5 3 5 6.4 5c2 0 3.7 1.1 5.6 3.3C13.9 6.1 15.6 5 17.6 5 21 5 22.8 8.5 21.5 11.7 19.5 16.4 12 21 12 21Z" /></svg>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M20.5 12a8.5 8.5 0 1 1-3.6-6.950L21 4l-1 4.300A8.4 8.4 0 0 1 20.5 12Z" strokeLinejoin="round" /></svg>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M21 3 10 14M21 3l-6.5 18-4-7-7-4L21 3Z" strokeLinejoin="round" /></svg>
-                  <svg className="save" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 3.500h12v17l-6-4.5-6 4.500v-17Z" strokeLinejoin="round" /></svg>
-                </div>
-                <p><strong>Adja Aïcha Diarra</strong> Créer. Apprendre. Innover. <span style={{ color: '#2f6fb5' }}>#portfolio</span></p>
-              </div>
-            </div>
-          </Reveal>
+      <About photo={aboutPhoto} />
 
-          <Reveal delay={0.1} className="ap-text">
-            <span className="ap-eyebrow">À propos</span>
-            <h2 className="ap-title">
-              Je donne vie à vos idées, <em>en code et en images.</em>
-            </h2>
+      {devFeatured.length > 0 && <DevRail projects={devFeatured} />}
 
-            <p>
-              Je suis Adja Aïcha Diarra, développeuse web Full Stack et passionnée par la
-              technologie, le design et la création digitale. Formée en sciences informatiques,
-              j'aime transformer des idées et des besoins concrets en solutions numériques
-              modernes, utiles et intuitives.
-            </p>
-            <p>
-              Curieuse, créative et en constante évolution, je développe mes compétences en
-              développement web, conception d'interfaces et gestion de bases de données.
-            </p>
+      {designFeatured.length > 0 && <DesignBand items={designFeatured} />}
 
-            <div className="ap-facts">
-              <div className="ap-fact">
-                <span className="ap-fact-icon">{SocialIcons.pin}</span>
-                <div>
-                  <small>Basée en</small>
-                  <strong>Côte d'Ivoire</strong>
-                </div>
-              </div>
-              <div className="ap-fact">
-                <span className="ap-fact-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                    <path d="M2.5 9.5 12 5l9.5 4.5L12 14 2.5 9.5Z" strokeLinejoin="round" />
-                    <path d="M6.5 11.8V16c0 1.2 2.5 2.5 5.5 2.5s5.5-1.3 5.5-2.5v-4.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-                <div>
-                  <small>Formation</small>
-                  <strong>Licence en sciences informatiques</strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="ap-links">
-              {LINKEDIN_URL && (
-                <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-                  {SocialIcons.linkedin}
-                  <span>LinkedIn</span>
-                </a>
-              )}
-              {GITHUB_URL && (
-                <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-                  {SocialIcons.github}
-                  <span>GitHub</span>
-                </a>
-              )}
-              {EMAIL && (
-                <a href={`mailto:${EMAIL}`}>
-                  {SocialIcons.email}
-                  <span>{EMAIL}</span>
-                </a>
-              )}
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <div className="dev-band" ref={devRef}>
-        <div className="dev-motifs" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
-        </div>
-        <ApClouds targetRef={devRef} variant="dev-clouds" offset={['start end', 'start 15%']} />
-      <section className="teaser wrap dev-sec">
-        <div>
-          <div className="dev-head">
-            <div>
-              <span className="dev-eyebrow">Projets développement</span>
-              <h2 className="dev-title">
-                Des idées qui deviennent <em>de vraies applications.</em>
-              </h2>
-              <p className="dev-lead">
-                Je conçois des applications web complètes, du premier croquis à la mise en ligne :
-                l’interface, la base de données et la logique, pensées pour être simples et utiles
-                au quotidien.
-              </p>
-            </div>
-            <Link to="/projets" className="dev-all">
-              Voir tous les projets
-            </Link>
-          </div>
-        </div>
-        <div className="mock-grid">
-          {devFeatured.map((p, i) => {
-            const CardLink = p.link ? 'a' : 'div'
-            const linkProps = p.link
-              ? { href: p.link, target: '_blank', rel: 'noreferrer' }
-              : {}
-            return (
-              <Reveal
-                delay={(i % 2) * 0.12}
-                y={90}
-                key={p.id}
-                as="article"
-                className="project-mock spotlight"
-                onMouseMove={handleSpotlight}
-              >
-                <CardLink className="project-mock-link" {...linkProps}>
-                  <div className="project-mock-frame">
-                    <div className="project-mock-bar">
-                      <span className="dot dot-red" />
-                      <span className="dot dot-yellow" />
-                      <span className="dot dot-green" />
-                      <span className="mock-badge">{String(i + 1).padStart(2, '0')}</span>
-                    </div>
-                    <ProjectShots images={p.images} fallback={p.image} alt={p.title} />
-                  </div>
-                  <div className="project-mock-body">
-                    <div className="stack-row">
-                      {(p.stack || []).map((s) => (
-                        <span className="pill" key={s}>
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                    <h3>{p.title}</h3>
-                    <p>{p.description}</p>
-                  </div>
-                </CardLink>
-              </Reveal>
-            )
-          })}
-        </div>
-      </section>
-        <ApClouds targetRef={devRef} variant="dev-clouds-b" offset={['end end', 'end 35%']} />
-      </div>
-
-      <div className="design-band">
-        <div className="design-motifs is-formes" aria-hidden="true">
-          <i className="dm-r" />
-          <i className="dm-l" />
-        </div>
-      <section className="teaser wrap design-sec">
-        <div>
-          <div className="dev-head">
-            <div>
-              <span className="dev-eyebrow">Projets infographie</span>
-              <h2 className="dev-title">
-                Quand l’art rencontre <em>le design.</em>
-              </h2>
-              <p className="dev-lead">
-                Affiches, identités visuelles et illustrations : je donne une forme à vos idées,
-                avec des couleurs, des lettres et des images qui se remarquent.
-              </p>
-            </div>
-            <Link to="/projets" className="dev-all">
-              Voir toute la galerie
-            </Link>
-          </div>
-        </div>
-        <PosterCoverflow items={designFeatured} />
-      </section>
-      </div>
-
-      <div className="dev-band stats-band" ref={statsRef}>
+      <div className="hm-testi">
         <div className="dev-motifs is-ondes" aria-hidden="true">
           <i className="dm-r" />
           <i className="dm-l" />
         </div>
-        <ApClouds targetRef={statsRef} variant="dev-clouds" offset={['start end', 'start 15%']} />
-      <Testimonials />
-        <ApClouds targetRef={statsRef} variant="dev-clouds-b" offset={['end end', 'end 35%']} />
+        <Testimonials />
       </div>
 
       <div className="cb-wrap">
