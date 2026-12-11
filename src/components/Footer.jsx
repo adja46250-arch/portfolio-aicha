@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CONTACT } from '../data/contact'
 
 function prettyPhone(n) {
@@ -11,6 +11,7 @@ function prettyPhone(n) {
 export default function Footer() {
   const { whatsapp, email, linkedin, github } = CONTACT
   const year = new Date().getFullYear()
+  const navigate = useNavigate()
 
   return (
     <footer className="site ft ft2">
@@ -75,7 +76,11 @@ export default function Footer() {
           </linearGradient>
         </defs>
         <text x="0" y="122" textLength="1000" lengthAdjust="spacingAndGlyphs" fill="url(#ft2-grad)">
-          ADJA AÏCHA DIARRA
+          ADJA AÏCH
+          {/* Accès discret à l'admin : le dernier « A » de AÏCHA mène à /admin.
+              Ce n'est pas une protection : l'admin reste protégé par la connexion Supabase. */}
+          <tspan className="ft2-key" onClick={() => navigate('/admin')}>A</tspan>
+          {' DIARRA'}
         </text>
       </svg>
 

@@ -2602,3 +2602,9 @@ footer.site.ft2 { padding-left: 0 !important; padding-right: 0 !important; }
   .svi-poster.p2 { left: 12%; }
   .svi-poster.p4 { right: 10%; }
 }
+
+/* Univers : plongée plus lente (scène plus longue = même animation étalée sur plus de défilement) */
+.ud { height: 780vh; }
+@media (max-width: 820px) { .ud { height: 560vh; } }
+.adm .admin-video { display: grid; gap: 12px; justify-items: start; margin: 6px 0 12px; }
+.adm .admin-video video { width: min(100%, 560px); aspect-ratio: 16 / 10; border-radius: 14px; background: #0f0607; border: 1px solid rgba(247, 236, 226, 0.12); object-fit: cover; }
