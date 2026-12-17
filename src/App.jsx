@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import Lenis from 'lenis'
 import { AnimatePresence, motion } from 'framer-motion'
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -18,6 +20,25 @@ const pageVariants = {
   exit: { opacity: 0, y: -16 },
 }
 
+let lenisInstance = null
+
+function useSmoothScroll() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const lenis = new Lenis({ duration: 1.1, easing: (t) => 1 - Math.pow(1 - t, 3) })
+    lenisInstance = lenis
+    let frame = requestAnimationFrame(function raf(time) {
+      lenis.raf(time)
+      frame = requestAnimationFrame(raf)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      lenis.destroy()
+      lenisInstance = null
+    }
+  }, [])
+}
+
 function Page({ children }) {
   return (
     <motion.div
@@ -34,15 +55,17 @@ function Page({ children }) {
 
 export default function App() {
   const location = useLocation()
+  useSmoothScroll()
 
   return (
     <>
       <Header />
       <AnimatePresence
         mode="wait"
-        onExitComplete={() =>
-          window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-        }
+        onExitComplete={() => {
+          if (lenisInstance) lenisInstance.scrollTo(0, { immediate: true })
+          else window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+        }}
       >
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<Page><Home /></Page>} />

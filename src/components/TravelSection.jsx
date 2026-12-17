@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import Reveal from './Reveal'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion'
 import { TRAVEL } from '../data/travel'
 
 // Une carte postale : photo(s) + tampon du pays.
@@ -111,30 +111,92 @@ function Postcard({ place, code, index }) {
   )
 }
 
-export default function TravelSection() {
+// Carnet de route : sur ordinateur et tablette, la section reste fixée et les cartes
+// défilent à l'horizontale pendant qu'on fait défiler la page. Chaque pays s'ouvre sur
+// son nom en grand ; une ligne d'avion relie les deux pays. Sur téléphone, on fait
+// glisser le carnet avec le doigt.
+function Chapter({ group }) {
   return (
-    <Reveal as="section" className="travel-section">
-      <div className="wrap tv-head">
-        <p className="eyebrow">Hobby n°6</p>
-        <h2 className="anton">Voyage</h2>
-        <p>Née en Arabie saoudite, grandie en Côte d'Ivoire : deux pays, et des villes qui m'ont toutes appris quelque chose.</p>
+    <>
+      <div className="tv-chapter">
+        <span className="tv-chapter-code" aria-hidden="true">
+          {group.code}
+        </span>
+        <h3>{group.country}</h3>
+        {group.line && <p>{group.line}</p>}
       </div>
+      {group.places.map((p, i) => (
+        <div key={p.city} className={`tv-slot${i % 2 ? ' is-low' : ''}`}>
+          <Postcard place={p} code={group.code} index={i} />
+        </div>
+      ))}
+    </>
+  )
+}
 
-      <div className="wrap tv-groups">
-        {TRAVEL.map((g) => (
-          <div key={g.country} className="tv-group">
-            <div className="tv-group-head">
-              <h3>{g.country}</h3>
-              {g.line && <p>{g.line}</p>}
-            </div>
-            <div className="tv-grid">
-              {g.places.map((p, i) => (
-                <Postcard key={p.city} place={p} code={g.code} index={i} />
-              ))}
-            </div>
-          </div>
-        ))}
+function Flight() {
+  return (
+    <div className="tv-flight" aria-hidden="true">
+      <svg viewBox="0 0 400 220" preserveAspectRatio="none">
+        <path d="M10 190 C 120 20, 280 20, 390 150" />
+      </svg>
+      <span className="tv-plane">
+        <svg viewBox="0 0 24 24" width="26" height="26">
+          <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />
+        </svg>
+      </span>
+    </div>
+  )
+}
+
+export default function TravelSection() {
+  const section = useRef(null)
+  const track = useRef(null)
+  const [dist, setDist] = useState(0)
+  const reduce = useReducedMotion()
+
+  // Distance horizontale à parcourir = largeur du carnet moins la largeur de l'écran
+  useLayoutEffect(() => {
+    const measure = () => {
+      const t = track.current
+      if (!t) return
+      const wide = window.matchMedia('(min-width: 821px)').matches
+      setDist(wide && !reduce ? Math.max(0, t.scrollWidth - window.innerWidth) : 0)
+    }
+    measure()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    ro?.observe(track.current)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [reduce])
+
+  const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end end'] })
+  // Petit temps d'arrêt au début et à la fin pour bien voir le premier et le dernier pays
+  const x = useTransform(scrollYProgress, (v) => -Math.min(1, Math.max(0, (v - 0.06) / 0.88)) * dist)
+
+  return (
+    <section
+      className={`travel-section${dist ? ' is-pinned' : ''}`}
+      ref={section}
+      style={dist ? { height: `calc(100vh + ${dist}px)` } : undefined}
+    >
+      <div className="tv-stage">
+        <div className="tv-head">
+          <h2 className="anton">Voyage</h2>
+          <p>Née en Arabie saoudite, grandie en Côte d'Ivoire : deux pays, et des villes qui m'ont toutes appris quelque chose.</p>
+        </div>
+
+        <motion.div className="tv-track" ref={track} style={dist ? { x } : undefined}>
+          <Chapter group={TRAVEL[0]} />
+          {TRAVEL.length > 1 && <Flight />}
+          {TRAVEL.slice(1).map((g) => (
+            <Chapter key={g.country} group={g} />
+          ))}
+        </motion.div>
       </div>
-    </Reveal>
+    </section>
   )
 }

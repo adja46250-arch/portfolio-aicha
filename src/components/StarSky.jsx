@@ -22,6 +22,36 @@ export default function StarSky() {
     let shooting = null
     let nextShoot = performance.now() + 3500
     let raf = 0
+    let last = 0
+    const FRAME_MS = 1000 / 30 // 30 images par seconde suffisent pour un scintillement lent
+
+    // Les étoiles brillantes (halo + croix) sont dessinées une seule fois dans une petite image,
+    // puis simplement recopiées : beaucoup moins de calcul qu'un dégradé recréé à chaque image.
+    const SPRITE = 64
+    const sprites = {}
+    function sprite(color) {
+      if (sprites[color]) return sprites[color]
+      const c = document.createElement('canvas')
+      c.width = c.height = SPRITE
+      const g = c.getContext('2d')
+      const m = SPRITE / 2
+      const L = m / 2.4
+      const grad = g.createRadialGradient(m, m, 0, m, m, m)
+      grad.addColorStop(0, `rgba(${color},0.5)`)
+      grad.addColorStop(1, `rgba(${color},0)`)
+      g.fillStyle = grad
+      g.fillRect(0, 0, SPRITE, SPRITE)
+      g.strokeStyle = `rgb(${color})`
+      g.lineWidth = 1.4
+      g.beginPath()
+      g.moveTo(m - L, m)
+      g.lineTo(m + L, m)
+      g.moveTo(m, m - L)
+      g.lineTo(m, m + L)
+      g.stroke()
+      sprites[color] = c
+      return c
+    }
 
     function build() {
       const count = Math.min(170, Math.round((w * h) / 9500))
@@ -44,7 +74,7 @@ export default function StarSky() {
       })
     }
 
-    function draw(t) {
+    function draw(t, step = 1) {
       ctx.clearRect(0, 0, w, h)
       const scroll = window.scrollY
 
@@ -56,20 +86,10 @@ export default function StarSky() {
         const y = (((s.y - scroll * s.depth * 0.14) % h) + h) % h
 
         if (s.sparkle) {
-          const L = 4 + s.depth * 5
-          const g = ctx.createRadialGradient(s.x, y, 0, s.x, y, L * 2.4)
-          g.addColorStop(0, `rgba(${s.color},${a * 0.5})`)
-          g.addColorStop(1, `rgba(${s.color},0)`)
-          ctx.fillStyle = g
-          ctx.fillRect(s.x - L * 2.4, y - L * 2.4, L * 4.8, L * 4.8)
-          ctx.strokeStyle = `rgba(${s.color},${a})`
-          ctx.lineWidth = 0.9
-          ctx.beginPath()
-          ctx.moveTo(s.x - L, y)
-          ctx.lineTo(s.x + L, y)
-          ctx.moveTo(s.x, y - L)
-          ctx.lineTo(s.x, y + L)
-          ctx.stroke()
+          const size = (4 + s.depth * 5) * 4.8
+          ctx.globalAlpha = a
+          ctx.drawImage(sprite(s.color), s.x - size / 2, y - size / 2, size, size)
+          ctx.globalAlpha = 1
         }
 
         ctx.fillStyle = `rgba(${s.color},${a})`
@@ -89,9 +109,9 @@ export default function StarSky() {
           }
         }
         if (shooting) {
-          shooting.x += shooting.vx
-          shooting.y += shooting.vy
-          shooting.life += 1
+          shooting.x += shooting.vx * step
+          shooting.y += shooting.vy * step
+          shooting.life += step
           const fade = Math.max(0, 1 - shooting.life / 70)
           const tail = 90
           const len = Math.hypot(shooting.vx, shooting.vy)
@@ -132,8 +152,12 @@ export default function StarSky() {
     }
 
     function loop(t) {
-      if (!document.hidden) draw(t)
       raf = requestAnimationFrame(loop)
+      if (document.hidden || t - last < FRAME_MS) return
+      // step : nombre d'images à 60 i/s écoulées, pour que l'étoile filante garde sa vitesse
+      const step = last ? Math.min(4, (t - last) / (1000 / 60)) : 1
+      last = t
+      draw(t, step)
     }
 
     resize()

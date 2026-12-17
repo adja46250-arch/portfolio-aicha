@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 // Une étagère : autant de livres que tu veux, avec des flèches pour faire défiler.
 // startAt : 'left' (on commence par le premier livre) ou 'right' (on commence par le dernier).
-export default function BookShelf({ name, books, startAt = 'left' }) {
+export default function BookShelf({ name, hint, books, startAt = 'left' }) {
   const scroller = useRef(null)
   const [openId, setOpenId] = useState(null)
   const [canPrev, setCanPrev] = useState(false)
@@ -40,6 +40,7 @@ export default function BookShelf({ name, books, startAt = 'left' }) {
   return (
     <div className="shelf">
       <h3 className="shelf-name">{name}</h3>
+      {hint && <p className="shelf-hint">{hint}</p>}
 
       <div className="shelf-row">
         {canPrev && (

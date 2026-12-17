@@ -23,11 +23,29 @@ const EMPTY_FORM = {
   roadmap: '',
   image: '',
   images: [],
+  video: '',
 }
 
 // Nom du bucket Supabase Storage à créer une fois dans le dashboard
 // (Storage > New bucket > "project-images", coché "Public bucket").
 const IMAGE_BUCKET = 'project-images'
+
+// N'accepte que les vrais liens https (refuse javascript:, data:, etc.)
+const safeUrl = (v) => {
+  const t = (v || '').trim()
+  if (!t) return ''
+  try {
+    return new URL(t).protocol === 'https:' ? t : ''
+  } catch {
+    return ''
+  }
+}
+
+// Vidéos de présentation des projets : bucket séparé, créé par le fichier projects-video.sql
+// (types acceptés et taille max vérifiés aussi côté Supabase, pas seulement ici).
+const VIDEO_BUCKET = 'project-videos'
+const VIDEO_TYPES = ['video/mp4', 'video/webm']
+const VIDEO_MAX_MO = 50
 
 // Fiche projet détaillée (étude de cas), affichée dans la page /projets/:id.
 // Dans l'ordre d'apparition sur la page. kind : 'text' = paragraphes, 'pairs' = titre + explication, 'single' = une phrase par ligne.
@@ -145,6 +163,8 @@ export default function Admin() {
   const [checkingSession, setCheckingSession] = useState(true)
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [loginError, setLoginError] = useState('')
+  const [failCount, setFailCount] = useState(0)
+  const [lockUntil, setLockUntil] = useState(0)
 
   const [projects, setProjects] = useState([])
   const [testimonials, setTestimonials] = useState([])
@@ -164,6 +184,8 @@ export default function Admin() {
   const [savingError, setSavingError] = useState('')
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  const [videoUploading, setVideoUploading] = useState(false)
+  const [videoError, setVideoError] = useState('')
 
   const [heroImage, setHeroImage] = useState('')
   const [heroUploading, setHeroUploading] = useState(false)
@@ -176,6 +198,15 @@ export default function Admin() {
   const [homeAboutImage, setHomeAboutImage] = useState('')
   const [homeAboutUploading, setHomeAboutUploading] = useState(false)
   const [homeAboutError, setHomeAboutError] = useState('')
+
+  // La page admin ne doit pas apparaître dans Google
+  useEffect(() => {
+    const m = document.createElement('meta')
+    m.name = 'robots'
+    m.content = 'noindex, nofollow'
+    document.head.appendChild(m)
+    return () => m.remove()
+  }, [])
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -276,11 +307,27 @@ export default function Admin() {
   async function handleLogin(e) {
     e.preventDefault()
     setLoginError('')
+    // Petite pause après plusieurs échecs (la vraie limite d'essais est côté Supabase > Rate Limits)
+    const wait = Math.ceil((lockUntil - Date.now()) / 1000)
+    if (wait > 0) {
+      setLoginError(`Trop d'essais. Réessaie dans ${wait} s.`)
+      return
+    }
     const { error } = await supabase.auth.signInWithPassword({
-      email: loginForm.email,
+      email: loginForm.email.trim(),
       password: loginForm.password,
     })
-    if (error) setLoginError(error.message)
+    if (error) {
+      const fails = failCount + 1
+      setFailCount(fails)
+      if (fails >= 5) setLockUntil(Date.now() + Math.min(300, 30 * 2 ** (fails - 5)) * 1000)
+      // Message volontairement vague : on ne dit pas si c'est l'e-mail ou le mot de passe qui est faux
+      setLoginError(/rate|too many/i.test(error.message) ? "Trop d'essais. Réessaie un peu plus tard." : 'E-mail ou mot de passe incorrect.')
+      setLoginForm((f) => ({ ...f, password: '' }))
+      return
+    }
+    setFailCount(0)
+    setLockUntil(0)
   }
 
   async function handleLogout() {
@@ -310,6 +357,7 @@ export default function Admin() {
       roadmap: p.roadmap || '',
       image: p.image || '',
       images: p.images && p.images.length > 0 ? p.images : p.image ? [p.image] : [],
+      video: p.video || '',
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -331,7 +379,7 @@ export default function Admin() {
     if (uploadErr) {
       setUploadError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setUploading(false)
@@ -362,7 +410,7 @@ export default function Admin() {
     if (uploadErr) {
       setUploadError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setUploading(false)
@@ -381,6 +429,44 @@ export default function Admin() {
     if (!url) return
     setForm((f) => ({ ...f, images: [...f.images, url] }))
     setGalleryUrlInput('')
+  }
+
+  async function handleVideoUpload(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setVideoError('')
+    if (!VIDEO_TYPES.includes(file.type)) {
+      setVideoError('Seules les vidéos MP4 ou WebM sont acceptées.')
+      return
+    }
+    if (file.size > VIDEO_MAX_MO * 1024 * 1024) {
+      setVideoError(`La vidéo dépasse ${VIDEO_MAX_MO} Mo. Compresse-la (HandBrake par exemple) puis réessaie.`)
+      return
+    }
+
+    setVideoUploading(true)
+    const ext = file.type === 'video/webm' ? 'webm' : 'mp4'
+    const base = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9\-_]/g, '-').slice(0, 60)
+    const path = `${Date.now()}-${base}.${ext}`
+
+    const { error: uploadErr } = await supabase.storage
+      .from(VIDEO_BUCKET)
+      .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type })
+
+    if (uploadErr) {
+      setVideoError(
+        /bucket not found/i.test(uploadErr.message)
+          ? `Le bucket "${VIDEO_BUCKET}" n'existe pas encore : exécute le fichier projects-video.sql dans Supabase (SQL Editor).`
+          : uploadErr.message,
+      )
+      setVideoUploading(false)
+      return
+    }
+
+    const { data } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(path)
+    setForm((f) => ({ ...f, video: data.publicUrl }))
+    setVideoUploading(false)
   }
 
   function removeGalleryImage(index) {
@@ -404,7 +490,7 @@ export default function Admin() {
     if (uploadErr) {
       setHeroError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setHeroUploading(false)
@@ -447,7 +533,7 @@ export default function Admin() {
     if (uploadErr) {
       setAboutError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setAboutUploading(false)
@@ -490,7 +576,7 @@ export default function Admin() {
     if (uploadErr) {
       setHomeAboutError(
         uploadErr.message.includes('Bucket not found')
-          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore — crée-le dans Supabase (Storage > New bucket, coché "Public").`
+          ? `Le bucket "${IMAGE_BUCKET}" n'existe pas encore : crée-le dans Supabase (Storage > New bucket, coché "Public").`
           : uploadErr.message
       )
       setHomeAboutUploading(false)
@@ -521,6 +607,12 @@ export default function Admin() {
     setSavingError('')
 
     const isDev = form.category === 'dev'
+    for (const [label, v] of [['Lien du site', form.link], ['Lien GitHub', form.github], ['Vidéo', form.video]]) {
+      if (isDev && v.trim() && !safeUrl(v)) {
+        setSavingError(`${label} : le lien doit commencer par https://`)
+        return
+      }
+    }
     const payload = {
       title: form.title,
       category: form.category,
@@ -532,8 +624,8 @@ export default function Admin() {
             .map((s) => s.trim())
             .filter(Boolean)
         : [],
-      link: isDev ? form.link : '',
-      github: isDev ? form.github : '',
+      link: isDev ? safeUrl(form.link) : '',
+      github: isDev ? safeUrl(form.github) : '',
       problem: isDev ? form.problem : '',
       solution: isDev ? form.solution : '',
       result: isDev ? form.result : '',
@@ -545,9 +637,16 @@ export default function Admin() {
       architecture_note: isDev ? form.architecture_note : '',
       security: isDev ? form.security : '',
       roadmap: isDev ? form.roadmap : '',
-      image: isDev ? form.images[0] || '' : form.image,
-      images: isDev ? form.images : [],
+      // Avec une vidéo, les captures ne servent plus : le projet n'en garde aucune
+      image: isDev ? (safeUrl(form.video) ? '' : form.images[0] || '') : form.image,
+      images: isDev && !safeUrl(form.video) ? form.images : [],
+      video: isDev ? safeUrl(form.video) : '',
     }
+
+    // La colonne « video » n'est envoyée que si elle sert (vidéo ajoutée ou retirée).
+    // Comme ça, les affiches s'enregistrent même si projects-video.sql n'a pas encore été lancé.
+    const hadVideo = form.id && projects.find((x) => x.id === form.id)?.video
+    if (!payload.video && !hadVideo) delete payload.video
 
     const query = form.id
       ? supabase.from('projects').update(payload).eq('id', form.id)
@@ -557,16 +656,28 @@ export default function Admin() {
     if (error) {
       setSavingError(
         /column|schema cache/i.test(error.message)
-          ? "Il manque les nouvelles colonnes dans Supabase : exécute d'abord le fichier projects-detail.sql (Supabase > SQL Editor). Détail : " +
+          ? "Il manque des colonnes dans Supabase : exécute le fichier projects-detail.sql, et projects-video.sql pour la vidéo (Supabase > SQL Editor). Détail : " +
               error.message
           : error.message,
       )
       return
     }
+    // Vidéo ajoutée : on efface aussi les fichiers des captures dans Supabase pour libérer de la place
+    let cleaned = ''
+    if (isDev && payload.video && form.images.length) {
+      const marker = `/object/public/${IMAGE_BUCKET}/`
+      const paths = form.images
+        .filter((u) => u.includes(marker))
+        .map((u) => decodeURIComponent(u.split(marker)[1].split('?')[0]))
+      if (paths.length) {
+        const { error: rmErr } = await supabase.storage.from(IMAGE_BUCKET).remove(paths)
+        cleaned = rmErr ? ' (captures retirées du projet, mais pas effacées du stockage)' : ', captures supprimées'
+      }
+    }
     setForm(EMPTY_FORM)
     setGalleryUrlInput('')
     loadProjects()
-    flash(form.id ? 'Projet mis à jour ✓' : 'Projet ajouté ✓')
+    flash((form.id ? 'Projet mis à jour' : 'Projet ajouté') + cleaned + ' ✓')
   }
 
   function flash(text) {
@@ -582,9 +693,9 @@ export default function Admin() {
 
   if (!isSupabaseConfigured) {
     return (
-      <main className="admin-shell wrap">
+      <main className="admin-shell wrap adm">
         <p>
-          Supabase n'est pas encore configuré — remplis <code>.env</code> à partir de{' '}
+          Supabase n'est pas encore configuré : remplis <code>.env</code> à partir de{' '}
           <code>.env.example</code> pour activer l'admin.
         </p>
       </main>
@@ -593,7 +704,7 @@ export default function Admin() {
 
   if (checkingSession) {
     return (
-      <main className="admin-shell wrap">
+      <main className="admin-shell wrap adm">
         <p>Chargement…</p>
       </main>
     )
@@ -601,11 +712,16 @@ export default function Admin() {
 
   if (!session) {
     return (
-      <main className="admin-shell wrap">
+      <main className="admin-shell wrap adm adm-login-page">
+        <div className="adm-login-side" aria-hidden="true">
+          <span className="anton">Espace</span>
+          <span className="anton adm-out">admin</span>
+        </div>
         <form className="admin-login" onSubmit={handleLogin}>
-          <h1 className="anton" style={{ fontSize: '1.6rem', marginBottom: 10 }}>
-            Connexion admin
-          </h1>
+          <h1 className="anton">Connexion</h1>
+          <p className="adm-login-hint">
+            Réservé à Aïcha pour gérer les projets, les témoignages et les photos du site.
+          </p>
           <div className="field">
             <label htmlFor="email">Email</label>
             <input
@@ -650,15 +766,17 @@ export default function Admin() {
   }
 
   return (
-    <main className="admin-shell wrap">
+    <main className="admin-shell wrap adm">
       <header className="admin-head">
-        <div>
-          <p className="eyebrow">Espace privé</p>
-          <h1 className="anton">Tableau de bord</h1>
+        <h1 className="anton">Tableau de bord</h1>
+        <div className="adm-head-actions">
+          <a className="btn btn-line" href="/" target="_blank" rel="noopener noreferrer">
+            Voir le site
+          </a>
+          <button className="btn btn-line" onClick={handleLogout}>
+            Se déconnecter
+          </button>
         </div>
-        <button className="btn btn-line" onClick={handleLogout}>
-          Se déconnecter
-        </button>
       </header>
 
       <div className="admin-stats">
@@ -666,7 +784,7 @@ export default function Admin() {
           <strong>{projects.length}</strong>
           <span>Projets</span>
           <small>
-            {devCount} web · {designCount} infographie
+            {devCount} web, {designCount} infographie
           </small>
         </div>
         <div className="admin-stat">
@@ -837,6 +955,12 @@ export default function Admin() {
 
                   <div className="field full">
                     <label>Captures d'écran du site</label>
+                    {safeUrl(form.video) && (
+                      <p className="admin-warn">
+                        Ce projet a une vidéo : à l'enregistrement, les captures ci-dessous seront supprimées
+                        (du projet et du stockage Supabase). La vidéo sert de présentation complète.
+                      </p>
+                    )}
                     <div className="admin-thumbs">
                       {form.images.map((src, i) => (
                         <div key={src + i} className="admin-thumb">
@@ -879,6 +1003,43 @@ export default function Admin() {
                       </p>
                     )}
                   </div>
+
+                  <div className="field full">
+                    <label>Vidéo de présentation (optionnel)</label>
+                    <small className="le-hint">
+                      Si tu ajoutes une vidéo, elle remplace les captures sur le site : elle se lance toute seule, sans
+                      le son, et un bouton permet de l'activer sur la page du projet. MP4 ou WebM, {VIDEO_MAX_MO} Mo
+                      maximum. Les captures servent d'image d'attente pendant le chargement.
+                    </small>
+                    {form.video && (
+                      <div className="admin-video">
+                        <video src={form.video} poster={form.images[0] || undefined} controls muted playsInline preload="metadata" />
+                        <button type="button" className="btn btn-line danger" onClick={() => setForm((f) => ({ ...f, video: '' }))}>
+                          Retirer la vidéo
+                        </button>
+                      </div>
+                    )}
+                    <div className="admin-thumbs">
+                      <label className={`admin-upload${videoUploading ? ' busy' : ''}`}>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm"
+                          onChange={handleVideoUpload}
+                          disabled={videoUploading}
+                          hidden
+                        />
+                        <span>{videoUploading ? 'Envoi…' : form.video ? 'Remplacer la vidéo' : '+ Ajouter une vidéo'}</span>
+                      </label>
+                    </div>
+                    {videoError && <p className="form-status error">{videoError}</p>}
+                    <div className="admin-inline">
+                      <input
+                        value={form.video}
+                        onChange={(e) => setForm((f) => ({ ...f, video: e.target.value }))}
+                        placeholder="Ou colle le lien https d'une vidéo .mp4 ou .webm"
+                      />
+                    </div>
+                  </div>
                 </>
               ) : (
                 <div className="field full">
@@ -920,7 +1081,7 @@ export default function Admin() {
             </div>
 
             <div className="admin-actions">
-              <button type="submit" className="btn btn-solid" disabled={uploading}>
+              <button type="submit" className="btn btn-solid" disabled={uploading || videoUploading}>
                 {form.id ? 'Mettre à jour' : 'Ajouter le projet'}
               </button>
               {form.id && (
@@ -968,7 +1129,14 @@ export default function Admin() {
                 return (
                   <article key={p.id} className="admin-project">
                     <div className="admin-project-thumb">
-                      {thumb ? <img src={thumb} alt="" /> : <span>Pas d'image</span>}
+                      {p.video ? (
+                        <video src={p.video} muted playsInline preload="metadata" />
+                      ) : thumb ? (
+                        <img src={thumb} alt="" />
+                      ) : (
+                        <span>Pas d'image</span>
+                      )}
+                      {p.video && <span className="admin-count">Vidéo</span>}
                       {p.images && p.images.length > 1 && (
                         <span className="admin-count">{p.images.length} images</span>
                       )}
@@ -1093,7 +1261,7 @@ export default function Admin() {
                       <div className="admin-item-who">
                         <strong>{t.name}</strong>
                         <span>
-                          {t.role ? `${t.role} · ` : ''}
+                          {t.role ? `${t.role}, ` : ''}
                           {formatDate(t.created_at)}
                         </span>
                       </div>

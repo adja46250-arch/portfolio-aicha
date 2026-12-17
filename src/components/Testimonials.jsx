@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
-import Reveal from './Reveal'
 
 const EMPTY = { name: '', role: '', title: '', rating: 5, message: '', website: '' }
 const AUTO_MS = 6500
@@ -109,16 +108,12 @@ export default function Testimonials() {
 
   return (
     <section className="testimonials wrap">
-      <Reveal as="div" className="testi-head">
-        <span className="testi-badge">
-          <i /> Témoignages
-        </span>
-        <h2>
-          Ils en parlent : <span>la confiance</span>
-          <br />
-          de ceux qui m'ont vue travailler
+      <div className="testi-head">
+        <h2 className="anton">
+          Ils en parlent
+          <span>La confiance de celles et ceux qui m'ont vue travailler</span>
         </h2>
-      </Reveal>
+      </div>
 
       {items.length > 0 ? (
         <div
@@ -174,7 +169,7 @@ export default function Testimonials() {
 
       <div className="testi-cta">
         <button type="button" className="testi-btn" onClick={openForm}>
-          <span aria-hidden="true">✎</span> Témoigner
+          Laisser un témoignage
         </button>
         <p>Ton avis sera publié après validation.</p>
       </div>
