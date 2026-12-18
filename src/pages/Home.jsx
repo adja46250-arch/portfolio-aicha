@@ -242,7 +242,7 @@ function DevRail({ projects }) {
         <i className="dm-l" />
       </div>
       <div className="hm-dev-stage">
-        <motion.div className="hm-dev-track" ref={track} style={dist ? { x } : undefined}>
+        <motion.div className="hm-dev-track" ref={track} style={{ '--n': projects.length, ...(dist ? { x } : {}) }}>
           <div className="hm-dev-intro">
             <h2 className="anton">
               <span>Projets</span>
